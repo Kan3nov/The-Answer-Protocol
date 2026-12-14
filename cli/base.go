@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"fmt"
 	"os"
+	"strings"
 
 	"github.com/qa3boos/tap/client"
 )
@@ -18,7 +19,7 @@ func InitiateCLI(port int) (err error) {
 	for {
 		fmt.Print("Client> ")
 		if scanner.Scan() {
-			msg := scanner.Text() + "\n"
+			msg := strings.TrimSpace(scanner.Text()) + "\n"
 			response, err := client.SendMsg(con, msg)
 			if err != nil {
 				return err

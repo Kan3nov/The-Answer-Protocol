@@ -19,7 +19,7 @@ type clientCount struct {
 
 func handleCommand(p Player, cmd string) (response string, err error) {
 	execCommand(p, cmd)
-	response = fmt.Sprintf("Echo (%s)", cmd)
+	response = fmt.Sprintf("Echo (%s)\n", cmd[:len(cmd)-1])
 	return response, nil
 }
 
@@ -37,7 +37,7 @@ func handleConnection(con net.Conn, counter *clientCount) {
 		if err != nil {
 			fmt.Fprint(con, "Error handling command:", err)
 		}
-		fmt.Println("\nServer: Received from  client:", msg)
+		fmt.Println("\nServer: Received from client:", msg)
 		response, err := handleCommand(p, msg)
 		if err != nil {
 			fmt.Fprint(con, "Error handling command:", err)

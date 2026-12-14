@@ -5,17 +5,46 @@ import (
 	"fmt"
 	"os"
 	"strings"
-
+	"context"
 	"github.com/qa3boos/tap/client"
+	"time"
+	"sync"
 )
 
-func InitiateCLI(port int) {
-	con, err := client.InitiateClient(port)
-	if err != nil {
-		fmt.Println("Error Initiating client:\n", err)
+
+func heartbeat(conM *client.ConMutex, ctx context.Context){
+	ticker := time.NewTicker(5 * time.Second)
+	defer ticker.Stop()
+
+	for {
+    select {
+        case <-ctx.Done():
+            return
+        case <-ticker.C:
+			err := client.SendMsg(conM, "{\"type\":\"PING\"}")
+			if err != nil {
+				fmt.Println("Heartbeat failed:", err)
+				return
+			}
 	}
-	reader := bufio.NewReader(con)
-	response, err := reader.ReadString('\n')
+}
+}
+
+func InitiateCLI(port int) {
+	conM, err := client.InitiateClient(port)
+	if err != nil {
+	fmt.Println("Error initiating client:", err)
+	return
+}
+	ctx , cancel := context.WithCancel(context.Background())
+	var wg sync.WaitGroup
+	wg.Add(1)
+
+	go func(){
+		defer wg.Done()
+		heartbeat(conM, ctx)
+	}()
+	response, err := client.ReceiveMsg(conM)
 	if err != nil {
 		fmt.Println(err)
 	} else {
@@ -25,15 +54,23 @@ func InitiateCLI(port int) {
 	for {
 		fmt.Print("> ")
 		if scanner.Scan() {
-			msg := strings.TrimSpace(scanner.Text()) + "\n"
-			response, err := client.SendMsg(con, msg)
+			msg := strings.TrimSpace(scanner.Text())
+			err := client.SendMsg(conM, fmt.Sprint("{\"type\":\"command\", \"body\":\""+msg+"\"}"))
+			if msg == "DISCONNECT" {break}
 			if err != nil {
 				fmt.Println(err)
 			}
+			response, err = client.ReceiveMsg(conM)
+			if err != nil {
+				break
+			}
 			fmt.Print(response)
-		}
+		}else {break}
 		if err = scanner.Err(); err != nil {
 			fmt.Println(err)
 		}
 	}
+	cancel()
+	conM.Con.Close()
+	wg.Wait()
 }

@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"io"
 )
 
 type Player struct {
@@ -77,9 +78,12 @@ func handleConnection(con net.Conn, counter *clientCount) {
 	for {
 		msg, err := reader.ReadString('\n')
 		fmt.Println("LOG: received client's msg", msg)
-		if err != nil {
+		if err == io.EOF {
+			fmt.Fprint(con, "clinet disconnect")
+			return
+		}else if err != nil {
 			fmt.Fprint(con, "Error handling command:", err)
-		}
+		} 
 		response, err := handleMsg(&p, msg)
 		if err != nil {
 			fmt.Fprint(con, "Error handling command:", err)

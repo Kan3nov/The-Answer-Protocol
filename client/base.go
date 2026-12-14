@@ -4,20 +4,34 @@ import (
 	"bufio"
 	"fmt"
 	"net"
+	"sync"
 )
 
-func InitiateClient(port int) (con net.Conn, err error) {
-	con, err = net.Dial("tcp", fmt.Sprintf("localhost:%d", port))
-	return
+type ConMutex struct {
+	Con    net.Conn
+	Cmutex sync.Mutex
+	Reader *bufio.Reader
 }
 
-func SendMsg(server net.Conn, msg string) (response string, err error) {
-	_, err = server.Write([]byte(msg))
+func InitiateClient(port int) (*ConMutex, error) {
+	con, err := net.Dial("tcp", fmt.Sprintf("localhost:%d", port))
 	if err != nil {
-		return
+		return nil, err
 	}
-	reader := bufio.NewReader(server)
-	fmt.Println("Trying to read server response")
-	response, err = reader.ReadString('\n')
-	return
+	conM := &ConMutex{
+        Con:    con,
+        Reader: bufio.NewReader(con),
+    }
+	return conM, nil
+}
+
+func SendMsg(conM *ConMutex, msg string) error {
+	conM.Cmutex.Lock()
+	defer conM.Cmutex.Unlock()
+	_, err := fmt.Fprintln(conM.Con, msg)
+    return err
+}
+
+func ReceiveMsg(conM *ConMutex) (response string, err error) {
+	 return conM.Reader.ReadString('\n')
 }

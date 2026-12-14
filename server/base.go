@@ -4,7 +4,6 @@ import (
 	"bufio"
 	"fmt"
 	"net"
-	"slices"
 	"strings"
 	"sync"
 	"io"
@@ -43,54 +42,42 @@ func handleMsg(p *Player, msg string) (response string, err error) {
 	return
 }
 
-func connect(p *Player, words []string) string {
-	if len(words) != 2 {
-		return "ERR 102 INVALID_ARGS"
-	}
-	if slices.Contains(names, words[1]) {
-		return "ERR 201 NAME_IN_USE"
-	}
-	if p.name != "" {
-		return "ERR 202 ALREADY_CONNECTED"
-	}
-	names = append(names, words[1])
-	p.name = words[1]
-	return "Ok connected"
-}
-
 func execCommand(p *Player, words []string) (response string) {
 	words[0] = strings.ToUpper(words[0])
 	switch words[0] {
 	case "CONNECT":
 		response = connect(p, words)
+	case "QUIT":
+		response = quit(p, words)
 	}
 	return
 }
 
 func handleConnection(con net.Conn, counter *clientCount) {
 	var p Player
-	defer con.Close()
 
 	reader := bufio.NewReader(con)
 	fmt.Fprint(con, "OK hello proto=1\n")
 	fmt.Printf("Client %s connected \n", con.RemoteAddr().String())
-
+	var msg strings.Builder
 	for {
-		msg, err := reader.ReadString('\n')
-		fmt.Println("LOG: received client's msg", msg)
-		if err == io.EOF {
-			fmt.Fprint(con, "clinet disconnect")
-			return
-		}else if err != nil {
-			fmt.Fprint(con, "Error handling command:", err)
-		} 
-		response, err := handleMsg(&p, msg)
+		for {
+			buff, err := reader.ReadString('\n')
+			msg.WriteString(buff)
+			if err == nil {
+				break
+			}
+		}
+		response, err := handleMsg(&p, msg.String())
 		if err != nil {
 			fmt.Fprint(con, "Error handling command:", err)
 		}
 		fmt.Fprint(con, response+"\n")
+		if response == "OK bye" {
+			fmt.Printf("Client %s disconnected \n", con.RemoteAddr().String())
+			break
+		}
 	}
-	// counter.clientNum -= 1
 }
 
 func StartServer(port int, clientCap int) (err error) {

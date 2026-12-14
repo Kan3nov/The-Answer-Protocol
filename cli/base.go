@@ -54,6 +54,12 @@ func InitiateCLI(port int) {
 	for {
 		fmt.Print("> ")
 		if scanner.Scan() {
+			if len(scanner.Text()) > 1024 {
+				fmt.Print("Error, messages can't be longer than 1024 characters")
+				continue
+			}
+			msg := strings.TrimSpace(scanner.Text()) + "\n"
+			response, err := client.SendMsg(con, msg)
 			msg := strings.TrimSpace(scanner.Text())
 			err := client.SendMsg(conM, fmt.Sprint("{\"type\":\"command\", \"body\":\""+msg+"\"}"))
 			if msg == "DISCONNECT" {break}
@@ -65,7 +71,10 @@ func InitiateCLI(port int) {
 				break
 			}
 			fmt.Print(response)
-		}else {break}
+			if response == "OK bye\n" {
+				break
+			}
+		}
 		if err = scanner.Err(); err != nil {
 			fmt.Println(err)
 		}

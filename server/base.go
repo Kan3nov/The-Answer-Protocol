@@ -57,26 +57,34 @@ func connect(p *Player, words []string) string {
 	return "Ok connected"
 }
 
+func quit(p *Player, words []string) string {
+	if len(words) != 1 {
+		return "ERR 102 INVALID_ARGS"
+	}
+	idx := slices.Index(names, p.name)
+	names = slices.Delete(names, idx, idx+1)
+	return "OK bye"
+}
+
 func execCommand(p *Player, words []string) (response string) {
 	words[0] = strings.ToUpper(words[0])
 	switch words[0] {
 	case "CONNECT":
 		response = connect(p, words)
+	case "QUIT":
+		response = quit(p, words)
 	}
 	return
 }
 
 func handleConnection(con net.Conn, counter *clientCount) {
 	var p Player
-	defer con.Close()
 
 	reader := bufio.NewReader(con)
 	fmt.Fprint(con, "OK hello proto=1\n")
 	fmt.Printf("Client %s connected \n", con.RemoteAddr().String())
-
 	for {
 		msg, err := reader.ReadString('\n')
-		fmt.Println("LOG: received client's msg", msg)
 		if err != nil {
 			fmt.Fprint(con, "Error handling command:", err)
 		}
@@ -85,8 +93,11 @@ func handleConnection(con net.Conn, counter *clientCount) {
 			fmt.Fprint(con, "Error handling command:", err)
 		}
 		fmt.Fprint(con, response+"\n")
+		if response == "OK bye" {
+			fmt.Printf("Client %s disconnected \n", con.RemoteAddr().String())
+			break
+		}
 	}
-	// counter.clientNum -= 1
 }
 
 func StartServer(port int, clientCap int) (err error) {

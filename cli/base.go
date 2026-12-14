@@ -14,6 +14,8 @@ func InitiateCLI(port int) {
 	if err != nil {
 		fmt.Println("Error Initiating client:\n", err)
 	}
+	defer con.Close()
+
 	reader := bufio.NewReader(con)
 	response, err := reader.ReadString('\n')
 	if err != nil {
@@ -31,6 +33,9 @@ func InitiateCLI(port int) {
 				fmt.Println(err)
 			}
 			fmt.Print(response)
+			if response == "OK bye\n" {
+				break
+			}
 		}
 		if err = scanner.Err(); err != nil {
 			fmt.Println(err)

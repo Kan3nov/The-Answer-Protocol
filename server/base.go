@@ -6,7 +6,7 @@ import (
 	"net"
 	"strings"
 	"sync"
-	"io"
+	"time"
 )
 
 type Player struct {
@@ -55,14 +55,33 @@ func execCommand(p *Player, words []string) (response string) {
 
 func handleConnection(con net.Conn, counter *clientCount) {
 	var p Player
+	defer func(){
+		counter.m.Lock()
+		counter.clientNum--
+		counter.m.Unlock()
+		con.Close()
+	}()
 
 	reader := bufio.NewReader(con)
+	con.SetReadDeadline(time.Now().Add(15 * time.Second))
 	fmt.Fprint(con, "OK hello proto=1\n")
 	fmt.Printf("Client %s connected \n", con.RemoteAddr().String())
 	var msg strings.Builder
 	for {
 		for {
 			buff, err := reader.ReadString('\n')
+			if err != nil {
+				if netErr, ok := err.(net.Error); ok && netErr.Timeout() {
+					fmt.Println("Client heartbeat timeout:", con.RemoteAddr())
+				} else {
+					fmt.Println("Client disconnected:", con.RemoteAddr(), err)
+			}
+			return
+			}
+			if strings.TrimSpace(buff) == `{"type":"PING"}` {
+			con.SetReadDeadline(time.Now().Add(15 * time.Second))
+			continue
+			}
 			msg.WriteString(buff)
 			if err == nil {
 				break
@@ -89,6 +108,7 @@ func StartServer(port int, clientCap int) (err error) {
 
 	defer listener.Close()
 	fmt.Println("Server is up and running...")
+
 	for {
 		var clientCon net.Conn
 		if counter.clientNum < clientCap {
@@ -98,7 +118,10 @@ func StartServer(port int, clientCap int) (err error) {
 			}
 			fmt.Println("Server: Client Connected")
 			go handleConnection(clientCon, &counter)
+			counter.m.Lock()
 			counter.clientNum += 1
+			counter.m.Unlock()
 		}
+
 	}
 }

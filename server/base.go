@@ -9,7 +9,7 @@ import (
 
 type Player struct {
 	name string
-	id int
+	id   int
 }
 
 type clientCount struct {
@@ -17,9 +17,10 @@ type clientCount struct {
 	clientNum int
 }
 
-func handleCommand(p Player, cmd string) (string, error) {
+func handleCommand(p Player, cmd string) (response string, err error) {
 	execCommand(p, cmd)
-	return "", nil
+	response = fmt.Sprintf("Echo (%s)", cmd)
+	return response, nil
 }
 
 func execCommand(p Player, cmd string) error {
@@ -36,6 +37,7 @@ func handleConnection(con net.Conn, counter *clientCount) {
 		if err != nil {
 			fmt.Fprint(con, "Error handling command:", err)
 		}
+		fmt.Println("\nServer: Received from  client:", msg)
 		response, err := handleCommand(p, msg)
 		if err != nil {
 			fmt.Fprint(con, "Error handling command:", err)
@@ -45,22 +47,23 @@ func handleConnection(con net.Conn, counter *clientCount) {
 	// counter.clientNum -= 1
 }
 
-func StartServer(port int, clientCap int) (net.Conn, error) {
+func StartServer(port int, clientCap int) (err error) {
 	listener, err := net.Listen("tcp", fmt.Sprintf("localhost:%d", port))
 	counter := clientCount{sync.Mutex{}, 0}
 	if err != nil {
-		return nil, err
+		fmt.Println(err)
 	}
 
 	defer listener.Close()
-
+	fmt.Println("Server is up and running...")
 	for {
 		var clientCon net.Conn
 		if counter.clientNum < clientCap {
 			clientCon, err = listener.Accept()
 			if err != nil {
-				return nil, err
+				fmt.Println(err)
 			}
+			fmt.Println("\nServer: Client Connected")
 			go handleConnection(clientCon, &counter)
 			counter.clientNum += 1
 		}

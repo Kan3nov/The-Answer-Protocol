@@ -1,4 +1,4 @@
-package cliclient
+package cli
 
 import (
 	"bufio"
@@ -13,10 +13,12 @@ func InitiateCLI(port int) (err error) {
 	if err != nil {
 		return
 	}
+	fmt.Println("Client: Connected")
 	scanner := bufio.NewScanner(os.Stdin)
 	for {
+		fmt.Print("Client> ")
 		if scanner.Scan() {
-			msg := scanner.Text()
+			msg := scanner.Text() + "\n"
 			response, err := client.SendMsg(con, msg)
 			if err != nil {
 				return err

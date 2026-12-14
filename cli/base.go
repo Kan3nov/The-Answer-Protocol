@@ -27,6 +27,10 @@ func InitiateCLI(port int) {
 	for {
 		fmt.Print("> ")
 		if scanner.Scan() {
+			if len(scanner.Text()) > 1024 {
+				fmt.Print("Error, messages can't be longer than 1024 characters")
+				continue
+			}
 			msg := strings.TrimSpace(scanner.Text()) + "\n"
 			response, err := client.SendMsg(con, msg)
 			if err != nil {

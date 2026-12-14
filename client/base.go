@@ -17,7 +17,12 @@ func SendMsg(server net.Conn, msg string) (response string, err error) {
 		return
 	}
 	reader := bufio.NewReader(server)
-	fmt.Println("Trying to read server response")
-	response, err = reader.ReadString('\n')
+	for {
+		buff, err := reader.ReadString('\n')
+		response += buff
+		if err == nil {
+			break
+		}
+	}
 	return
 }

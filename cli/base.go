@@ -9,24 +9,31 @@ import (
 	"github.com/qa3boos/tap/client"
 )
 
-func InitiateCLI(port int) (err error) {
+func InitiateCLI(port int) {
 	con, err := client.InitiateClient(port)
 	if err != nil {
-		return
+		fmt.Println("Error Initiating client:\n", err)
 	}
-	fmt.Println("Client: Connected")
+	reader := bufio.NewReader(con)
+	response, err := reader.ReadString('\n')
+	if err != nil {
+		fmt.Println(err)
+	} else {
+		fmt.Print(response)
+	}
 	scanner := bufio.NewScanner(os.Stdin)
 	for {
-		fmt.Print("Client> ")
+		fmt.Print("> ")
 		if scanner.Scan() {
 			msg := strings.TrimSpace(scanner.Text()) + "\n"
 			response, err := client.SendMsg(con, msg)
 			if err != nil {
-				return err
+				fmt.Println(err)
 			}
 			fmt.Print(response)
 		}
+		if err = scanner.Err(); err != nil {
+			fmt.Println(err)
+		}
 	}
-	scanner.Err()
-	return err
 }

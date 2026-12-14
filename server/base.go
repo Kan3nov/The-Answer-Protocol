@@ -4,12 +4,13 @@ import (
 	"bufio"
 	"fmt"
 	"net"
+	"slices"
+	"strings"
 	"sync"
 )
 
 type Player struct {
 	name string
-	id   int
 }
 
 type clientCount struct {
@@ -17,14 +18,52 @@ type clientCount struct {
 	clientNum int
 }
 
-func handleCommand(p Player, cmd string) (response string, err error) {
-	execCommand(p, cmd)
-	response = fmt.Sprintf("Echo (%s)\n", cmd[:len(cmd)-1])
-	return response, nil
+var names []string
+var commands = []string{"CONNECT", "LOOK", "MOVE", "CHAT", "TAKE", "DROP", "INVENTORY", "TALK",
+	"ATTACK", "STATUS", "QUEST", "QUESTS", "WHO", "GROUP", "QUIT"}
+
+func is_cmd(s string) bool {
+	for _, cmd := range commands {
+		if strings.ToUpper(s) == cmd {
+			return true
+		}
+	}
+	return false
 }
 
-func execCommand(p Player, cmd string) error {
-	return nil
+func handleMsg(p *Player, msg string) (response string, err error) {
+	msg = strings.TrimSpace(msg)
+	words := strings.Fields(msg)
+	if !is_cmd(words[0]) {
+		response = "ERR 101 INVALID_CMD"
+		return
+	}
+	response = execCommand(p, words)
+	return
+}
+
+func connect(p *Player, words []string) string {
+	if len(words) != 2 {
+		return "ERR 102 INVALID_ARGS"
+	}
+	if slices.Contains(names, words[1]) {
+		return "ERR 201 NAME_IN_USE"
+	}
+	if p.name != "" {
+		return "ERR 202 ALREADY_CONNECTED"
+	}
+	names = append(names, words[1])
+	p.name = words[1]
+	return "Ok connected"
+}
+
+func execCommand(p *Player, words []string) (response string) {
+	words[0] = strings.ToUpper(words[0])
+	switch words[0] {
+	case "CONNECT":
+		response = connect(p, words)
+	}
+	return
 }
 
 func handleConnection(con net.Conn, counter *clientCount) {
@@ -32,17 +71,20 @@ func handleConnection(con net.Conn, counter *clientCount) {
 	defer con.Close()
 
 	reader := bufio.NewReader(con)
+	fmt.Fprint(con, "OK hello proto=1\n")
+	fmt.Printf("Client %s connected \n", con.RemoteAddr().String())
+
 	for {
 		msg, err := reader.ReadString('\n')
+		fmt.Println("LOG: received client's msg", msg)
 		if err != nil {
 			fmt.Fprint(con, "Error handling command:", err)
 		}
-		fmt.Println("\nServer: Received from client:", msg)
-		response, err := handleCommand(p, msg)
+		response, err := handleMsg(&p, msg)
 		if err != nil {
 			fmt.Fprint(con, "Error handling command:", err)
 		}
-		fmt.Fprint(con, response)
+		fmt.Fprint(con, response+"\n")
 	}
 	// counter.clientNum -= 1
 }
@@ -63,7 +105,7 @@ func StartServer(port int, clientCap int) (err error) {
 			if err != nil {
 				fmt.Println(err)
 			}
-			fmt.Println("\nServer: Client Connected")
+			fmt.Println("Server: Client Connected")
 			go handleConnection(clientCon, &counter)
 			counter.clientNum += 1
 		}

@@ -2,46 +2,45 @@ package cli
 
 import (
 	"bufio"
+	"context"
 	"fmt"
 	"os"
 	"strings"
-	"context"
-	"github.com/qa3boos/tap/client"
-	"time"
 	"sync"
+	"time"
+
+	"github.com/qa3boos/tap/client"
 )
 
-
-func heartbeat(conM *client.ConMutex, ctx context.Context){
+func heartbeat(conM *client.ConMutex, ctx context.Context) {
 	ticker := time.NewTicker(5 * time.Second)
 	defer ticker.Stop()
 
 	for {
-    select {
-        case <-ctx.Done():
-            return
-        case <-ticker.C:
-			fmt.Println("Sending heartbeat")
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
 			err := client.SendMsg(conM, "{\"type\":\"PING\"}")
 			if err != nil {
 				fmt.Println("Heartbeat failed:", err)
 				return
 			}
+		}
 	}
-}
 }
 
 func InitiateCLI(port int) {
 	conM, err := client.InitiateClient(port)
 	if err != nil {
-	fmt.Println("Error initiating client:", err)
-	return
-}
-	ctx , cancel := context.WithCancel(context.Background())
+		fmt.Println("Error initiating client:", err)
+		return
+	}
+	ctx, cancel := context.WithCancel(context.Background())
 	var wg sync.WaitGroup
 	wg.Add(1)
 
-	go func(){
+	go func() {
 		defer wg.Done()
 		heartbeat(conM, ctx)
 	}()
@@ -61,7 +60,9 @@ func InitiateCLI(port int) {
 			}
 			msg := strings.TrimSpace(scanner.Text())
 			err := client.SendMsg(conM, fmt.Sprint("{\"type\":\"command\", \"body\":\""+msg+"\"}"))
-			if msg == "DISCONNECT" {break}
+			if msg == "DISCONNECT" {
+				break
+			}
 			if err != nil {
 				fmt.Println(err)
 			}

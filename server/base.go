@@ -34,6 +34,7 @@ func is_cmd(s string) bool {
 func handleMsg(p *Player, msg string) (response string, err error) {
 	msg = strings.TrimSpace(msg)
 	words := strings.Fields(msg)
+	fmt.Println(words)
 	if !is_cmd(words[0]) {
 		response = "ERR 101 INVALID_CMD"
 		return

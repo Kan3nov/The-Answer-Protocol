@@ -21,7 +21,7 @@ func heartbeat(conM *client.ConMutex, ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			err := client.SendMsg(conM, "{\"type\":\"PING\"}")
+			err := client.SendMsg(conM, "PING", "")
 			if err != nil {
 				fmt.Println("Heartbeat failed:", err)
 				return
@@ -48,7 +48,7 @@ func InitiateCLI(port int) {
 	if err != nil {
 		fmt.Println(err)
 	} else {
-		fmt.Print(response)
+		fmt.Println(response.Body)
 	}
 	scanner := bufio.NewScanner(os.Stdin)
 	for {
@@ -58,9 +58,9 @@ func InitiateCLI(port int) {
 				fmt.Print("Error, messages can't be longer than 1024 characters")
 				continue
 			}
-			msg := strings.TrimSpace(scanner.Text())
-			err := client.SendMsg(conM, fmt.Sprint("{\"type\":\"command\", \"body\":\""+msg+"\"}"))
-			if msg == "DISCONNECT" {
+			s := strings.TrimSpace(scanner.Text())
+			err := client.SendMsg(conM, "command", s)
+			if s == "DISCONNECT" {
 				break
 			}
 			if err != nil {
@@ -68,10 +68,11 @@ func InitiateCLI(port int) {
 			}
 			response, err = client.ReceiveMsg(conM)
 			if err != nil {
+				fmt.Println(err)
 				break
 			}
-			fmt.Print(response)
-			if response == "OK bye\n" {
+			fmt.Println(response.Body)
+			if response.Body == "OK bye" {
 				break
 			}
 		}

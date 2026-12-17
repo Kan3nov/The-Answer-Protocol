@@ -15,13 +15,18 @@ type Player struct {
 }
 
 type Msg struct {
-	Type string //`json:"type"`
-	Body string //`json:"body"`
+	Type string
+	Body string
 }
 
 type clientCount struct {
 	m         sync.Mutex
 	clientNum int
+}
+
+type MsgReceiver struct {
+	reader *bufio.Reader
+	con    net.Conn
 }
 
 var names []string
@@ -37,14 +42,9 @@ func is_cmd(s string) bool {
 	return false
 }
 
-func handleMsg(p *Player, s string) (response string, err error) {
-	s = strings.TrimSpace(s)
-	var msg Msg
-	err = json.Unmarshal([]byte(s), &msg)
-	if err != nil {
-		return
-	}
-	words := strings.Fields(msg.Body)
+func handleCmd(p *Player, cmd string) (response string, err error) {
+	cmd = strings.TrimSpace(cmd)
+	words := strings.Fields(cmd)
 	if !is_cmd(words[0]) {
 		response = "ERR 101 INVALID_CMD"
 		return
@@ -64,8 +64,29 @@ func execCommand(p *Player, words []string) (response string) {
 	return
 }
 
+func sendMsg(con net.Conn, Type, Body string) {
+	var responseMsg Msg
+	responseMsg = Msg{Type: Type, Body: Body}
+	responseJson, err := json.Marshal(responseMsg)
+	if err != nil {
+		responseJson = []byte("Error creating json server message" + Body + ".\n" + err.Error())
+	}
+	fmt.Fprint(con, string(responseJson)+"\n")
+}
+
+func ReceiveMsg(r MsgReceiver) (response Msg, err error) {
+	s, err := r.reader.ReadString('\n')
+	if err != nil {
+		return
+	}
+	err = json.Unmarshal([]byte(s), &response)
+	return
+}
+
 func handleConnection(con net.Conn, counter *clientCount) {
 	var p Player
+	var msg Msg
+
 	defer func() {
 		counter.m.Lock()
 		counter.clientNum--
@@ -73,37 +94,34 @@ func handleConnection(con net.Conn, counter *clientCount) {
 		con.Close()
 	}()
 
-	reader := bufio.NewReader(con)
+	msgReceiver := MsgReceiver{bufio.NewReader(con), con}
 	con.SetReadDeadline(time.Now().Add(15 * time.Second))
-	fmt.Fprint(con, "OK hello proto=1\n")
+	sendMsg(con, "response", "OK hello proto=1")
 	fmt.Printf("Client %s connected \n", con.RemoteAddr().String())
 	for {
-		var buff string
 		var err error
 		for {
-			buff, err = reader.ReadString('\n')
+			msg, err = ReceiveMsg(msgReceiver)
 			if err != nil {
 				if netErr, ok := err.(net.Error); ok && netErr.Timeout() {
 					fmt.Println("Client heartbeat timeout:", con.RemoteAddr())
-				} else if ok {
-					fmt.Println("Client disconnected:", con.RemoteAddr(), err)
 				} else {
-					fmt.Printf("Unexpected error handling client %s message.\n%s\n", con.RemoteAddr(), err)
+					fmt.Printf("Client %s disconnected abruptly.\nError: %s\n", con.RemoteAddr(), err)
 				}
 				return
 			}
-			if strings.TrimSpace(buff) == `{"type":"PING"}` {
+			if strings.TrimSpace(msg.Type) == "PING" {
 				con.SetReadDeadline(time.Now().Add(15 * time.Second))
 				continue
 			}
 			break
 		}
-		response, err := handleMsg(&p, buff)
+		responseBody, err := handleCmd(&p, msg.Body)
 		if err != nil {
-			fmt.Fprint(con, "Error handling command:", err)
+			sendMsg(con, "response", "Error handling command: "+err.Error())
 		}
-		fmt.Fprint(con, response+"\n")
-		if response == "OK bye" {
+		sendMsg(con, "response", responseBody)
+		if responseBody == "OK bye" {
 			fmt.Printf("Client %s disconnected \n", con.RemoteAddr().String())
 			break
 		}

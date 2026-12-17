@@ -2,9 +2,13 @@ package client
 
 import (
 	"bufio"
+	"encoding/json"
 	"fmt"
 	"net"
+	"strings"
 	"sync"
+
+	"github.com/qa3boos/tap/server"
 )
 
 type ConMutex struct {
@@ -19,19 +23,27 @@ func InitiateClient(port int) (*ConMutex, error) {
 		return nil, err
 	}
 	conM := &ConMutex{
-        Con:    con,
-        Reader: bufio.NewReader(con),
-    }
+		Con:    con,
+		Reader: bufio.NewReader(con),
+	}
 	return conM, nil
 }
 
-func SendMsg(conM *ConMutex, msg string) error {
+func SendMsg(conM *ConMutex, Type string, Body string) error {
 	conM.Cmutex.Lock()
 	defer conM.Cmutex.Unlock()
-	_, err := fmt.Fprintln(conM.Con, msg)
-    return err
+	msg := server.Msg{Type: Type, Body: Body}
+	msgJson, _ := json.Marshal(msg)
+	_, err := fmt.Fprintln(conM.Con, string(msgJson))
+	return err
 }
 
-func ReceiveMsg(conM *ConMutex) (response string, err error) {
-	 return conM.Reader.ReadString('\n')
+func ReceiveMsg(conM *ConMutex) (response server.Msg, err error) {
+	s, err := conM.Reader.ReadString('\n')
+	if err != nil {
+		return
+	}
+	s = strings.TrimSpace(s)
+	err = json.Unmarshal([]byte(s), &response)
+	return
 }

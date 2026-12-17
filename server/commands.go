@@ -22,6 +22,8 @@ func quit(p *Player, words []string) string {
 		return "ERR 102 INVALID_ARGS"
 	}
 	idx := slices.Index(names, p.name)
-	names = slices.Delete(names, idx, idx+1)
+	if idx != -1 {
+		names = slices.Delete(names, idx, idx+1)
+	}
 	return "OK bye"
 }

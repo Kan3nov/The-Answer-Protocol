@@ -21,7 +21,7 @@ func heartbeat(conM *client.ConMutex, ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			err := client.SendMsg(conM, "PING", "")
+			err := client.SendMsg(conM, "ping", "")
 			if err != nil {
 				fmt.Println("Heartbeat failed:", err)
 				return
@@ -60,7 +60,7 @@ func InitiateCLI(port int) {
 			}
 			s := strings.TrimSpace(scanner.Text())
 			err := client.SendMsg(conM, "command", s)
-			if s == "DISCONNECT" {
+			if strings.ToUpper(s) == "DISCONNECT" {
 				break
 			}
 			if err != nil {

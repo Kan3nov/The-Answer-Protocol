@@ -15,7 +15,7 @@ type Player struct {
 }
 
 type Msg struct {
-	Type string
+	Type string // ping, command, response, event
 	Body string
 }
 
@@ -108,9 +108,10 @@ func handleConnection(con net.Conn, counter *clientCount) {
 				} else {
 					fmt.Printf("Client %s disconnected abruptly.\nError: %s\n", con.RemoteAddr(), err)
 				}
+				quit(&p, []string{"quit"})
 				return
 			}
-			if strings.TrimSpace(msg.Type) == "PING" {
+			if strings.TrimSpace(msg.Type) == "ping" {
 				con.SetReadDeadline(time.Now().Add(15 * time.Second))
 				continue
 			}

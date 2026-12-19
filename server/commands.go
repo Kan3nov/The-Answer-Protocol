@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	worldcreater "github.com/qa3boos/tap/server/worldCreater"
+	worldcreater "github.com/qa3boos/tap/server/worldcreater"
 )
 
 var Errors = map[string]string{

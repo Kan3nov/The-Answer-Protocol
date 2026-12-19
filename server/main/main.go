@@ -7,7 +7,7 @@ import (
 	"os"
 
 	"github.com/qa3boos/tap/server"
-	worldcreater "github.com/qa3boos/tap/server/worldCreater"
+	worldcreater "github.com/qa3boos/tap/server/worldcreater"
 )
 
 func main() {

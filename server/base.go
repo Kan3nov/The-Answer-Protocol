@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	worldcreater "github.com/qa3boos/tap/server/worldCreater"
+	worldcreater "github.com/qa3boos/tap/server/worldcreater"
 )
 
 type Msg struct {

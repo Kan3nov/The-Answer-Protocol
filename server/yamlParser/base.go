@@ -8,7 +8,7 @@ import (
 
 type Player struct {
 	Name         string
-	Location     Location
+	Location     string
 	Is_connected bool
 }
 

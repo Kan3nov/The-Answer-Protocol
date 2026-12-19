@@ -63,7 +63,7 @@ func execCommand(p *yamlparser.Player, words []string, world *World) (response s
 	case "QUIT":
 		response = quit(p, words, world)
 	case "LOOK":
-		response = look(p, words)
+		response = look(p, words, world)
 	case "MOVE":
 		response = move(p, words, world)
 	case "WHO":

@@ -32,7 +32,6 @@ type World struct {
 	mutex sync.Mutex
 }
 
-var names []string
 var commands = []string{"CONNECT", "LOOK", "MOVE", "CHAT", "TAKE", "DROP", "INVENTORY", "TALK",
 	"ATTACK", "STATUS", "QUEST", "QUESTS", "WHO", "GROUP", "QUIT"}
 
@@ -62,7 +61,7 @@ func execCommand(p *yamlparser.Player, words []string, world *World) (response s
 	case "CONNECT":
 		response = connect(p, words, world)
 	case "QUIT":
-		response = quit(p, words)
+		response = quit(p, words, world)
 	case "LOOK":
 		response = look(p, words)
 	case "MOVE":
@@ -115,7 +114,7 @@ func handleConnection(con net.Conn, counter *clientCount, world *World) {
 				} else {
 					fmt.Printf("Client %s disconnected abruptly.\nError: %s\n", con.RemoteAddr(), err)
 				}
-				quit(&p, []string{"quit"})
+				quit(&p, []string{"quit"}, world)
 				return
 			}
 			if strings.TrimSpace(msg.Type) == "ping" {

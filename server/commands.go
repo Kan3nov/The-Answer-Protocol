@@ -2,6 +2,7 @@ package server
 
 import (
 	"encoding/json"
+	"maps"
 	"slices"
 	"strings"
 
@@ -28,6 +29,7 @@ var Errors = map[string]string{
 }
 
 func connect(p *yamlparser.Player, words []string, world *World) string {
+	var names []string = slices.Collect(maps.Keys(world.w.Players))
 	if len(words) != 2 {
 		return Errors["INVALID_ARGS"]
 	}
@@ -37,7 +39,6 @@ func connect(p *yamlparser.Player, words []string, world *World) string {
 	if p.Name != "" {
 		return Errors["ALREADY_CONNECTED"]
 	}
-	names = append(names, words[1])
 	p.Name = words[1]
 	p.Is_connected = true
 	world.mutex.Lock()
@@ -49,14 +50,13 @@ func connect(p *yamlparser.Player, words []string, world *World) string {
 	return "Ok connected"
 }
 
-func quit(p *yamlparser.Player, words []string) string {
+func quit(p *yamlparser.Player, words []string, world *World) string {
 	if len(words) != 1 {
 		return Errors["INVALID_ARGS"]
 	}
 
 	if p.Is_connected {
-		idx := slices.Index(names, p.Name)
-		names = slices.Delete(names, idx, idx+1)
+		delete(world.w.Players, p.Name)
 	}
 	return "OK bye"
 }

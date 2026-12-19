@@ -1,29 +1,281 @@
 package server
 
-import "slices"
+import (
+	"encoding/json"
+	"fmt"
+	"maps"
+	"slices"
+	"strings"
 
-func connect(p *Player, words []string) string {
+	worldcreater "github.com/qa3boos/tap/server/worldcreater"
+)
+
+var Errors = map[string]string{
+	"INVALID_CMD":           "ERR 101 INVALID_CMD",
+	"INVALID_ARGS":          "ERR 102 INVALID_ARGS",
+	"NAME_IN_USE":           "ERR 201 NAME_IN_USE",
+	"ALREADY_CONNECTED":     "ERR 202 ALREADY_CONNECTED",
+	"USER_NOT_CONNECTED":    "ERR 203 USER_NOT_CONNECTED",
+	"NO_EXIT":               "ERR 301 NO_EXIT",
+	"INVALID_DIR":           "ERR 302 INVALID_DIR",
+	"NOT_IN_GROUP":          "ERR 401 NOT_IN_GROUP",
+	"ALREADY_IN_GROUP":      "ERR 402 ALREADY_IN_GROUP",
+	"INVALID_GROUP_CMD":     "ERR 403 INVALID_GROUP_CMD",
+	"ITEM_NOT_FOUND":        "ERR 404 ITEM_NOT_FOUND",
+	"ITEM_NOT_IN_INVENTORY": "ERR 404 ITEM_NOT_IN_INVENTORY",
+	"NPC_NOT_FOUND":         "ERR 404 NPC_NOT_FOUND",
+	"NPC_NOT_HOSTILE":       "ERR 405 NPC_NOT_HOSTILE",
+	"NO_QUEST_AVAILABLE":    "ERR 406 NO_QUEST_AVAILABLE",
+	"GROUP_NAME_IN_USE":     "ERR 407 GROUP_NAME_IN_USE",
+	"GROUP_NOT_FOUND":       "ERR 408 GROUP_NOT_FOUND",
+	"NOT_INVITED":           "ERR 411 NOT_INVITED",
+	"PLAYER_NOT_FOUND":      "ERR 412 PLAYER_NOT_FOUND",
+	"INVALID_CHAT_SCOPE":    "ERR 501 INVALID_CHAT_SCOPE",
+	"CONNECTION_FAILED":     "ERR 900 CONNECTION_FAILED",
+	"SEND_FAILED":           "ERR 901 SEND_FAILED",
+}
+
+func connect(p *worldcreater.Player, words []string, world *World) string {
+	var names []string = slices.Collect(maps.Keys(world.w.Players))
 	if len(words) != 2 {
-		return "ERR 102 INVALID_ARGS"
+		return Errors["INVALID_ARGS"]
+	} else if slices.Contains(names, words[1]) {
+		return Errors["NAME_IN_USE"]
+	} else if p.Name != "" {
+		return Errors["ALREADY_CONNECTED"]
 	}
-	if slices.Contains(names, words[1]) {
-		return "ERR 201 NAME_IN_USE"
-	}
-	if p.name != "" {
-		return "ERR 202 ALREADY_CONNECTED"
-	}
-	names = append(names, words[1])
-	p.name = words[1]
+	p.Name = words[1]
+	p.Is_connected = true
+
+	world.mutex.Lock()
+	location := world.w.World.Locations["start"]
+	location.Players = append(location.Players, p.Name)
+	world.w.World.Locations["start"] = location
+	world.w.Players[p.Name] = p
+	p.Location = "start"
+	world.mutex.Unlock()
+
 	return "Ok connected"
 }
 
-func quit(p *Player, words []string) string {
+func quit(p *worldcreater.Player, words []string, world *World) string {
 	if len(words) != 1 {
-		return "ERR 102 INVALID_ARGS"
-	}
-	idx := slices.Index(names, p.name)
-	if idx != -1 {
-		names = slices.Delete(names, idx, idx+1)
+		return Errors["INVALID_ARGS"]
+	} else if p.Is_connected {
+		world.mutex.Lock()
+		delete(world.w.Players, p.Name)
+		world.mutex.Unlock()
 	}
 	return "OK bye"
+}
+
+func who(words []string, world *World) string {
+	if len(words) != 1 {
+		return Errors["INVALID_ARGS"]
+	}
+	world.mutex.Lock()
+	nPlayers := len(world.w.Players)
+	world.mutex.Unlock()
+	return fmt.Sprintf("OK players=%d", nPlayers)
+}
+
+func look(p *worldcreater.Player, words []string, world *World) string {
+	if !p.Is_connected {
+		return Errors["USER_NOT_CONNECTED"]
+	} else if len(words) != 1 {
+		return Errors["102"]
+	}
+	world.mutex.Lock()
+	location := world.w.World.Locations[p.Location]
+	loc_info, _ := json.MarshalIndent(location, "", "    ")
+	world.mutex.Unlock()
+	return string(loc_info)
+}
+
+func move(p *worldcreater.Player, words []string, world *World) string {
+	directions := []string{"north", "south", "east", "west"}
+	old_room := world.w.World.Locations[p.Location]
+	old_room_title := p.Location
+	if !p.Is_connected {
+		return Errors["USER_NOT_CONNECTED"]
+	} else if len(words) != 2 {
+		return Errors["INVALID_ARGS"]
+	} else if dir := strings.ToLower(words[1]); !slices.Contains(directions, dir) {
+		return Errors["INVALID_DIR"]
+	} else if _, ok := old_room.Exits[dir]; !ok {
+		return Errors["NO_EXIT"]
+	} else {
+		world.mutex.Lock()
+		new_room_title := old_room.Exits[strings.ToLower(dir)]
+		new_room := world.w.World.Locations[new_room_title]
+		old_room.Players = slices.DeleteFunc(old_room.Players, func(name string) bool {
+			return name == p.Name
+		})
+		new_room.Players = append(new_room.Players, p.Name)
+		world.w.World.Locations[new_room_title] = new_room
+		world.w.World.Locations[old_room_title] = old_room
+		p.Location = new_room_title
+		world.mutex.Unlock()
+		return "OK room=" + new_room_title
+	}
+}
+
+func groupManage(p *worldcreater.Player, words []string, world *World) string {
+	if p.Name == "" {
+		return Errors["USER_NOT_CONNECTED"]
+	}
+	switch strings.ToUpper(words[1]) {
+	case "CREATE":
+		return groupCreate(p, words, world)
+	case "JOIN":
+		return groupJoin(p, words, world)
+	case "LEAVE":
+		return groupLeave(p, words, world)
+	case "INVITE":
+		return groupInvite(p, words, world)
+	case "INFO":
+		return groupInfo(p, words, world)
+	default:
+		return Errors["INVALID_GROUP_CMD"]
+	}
+}
+
+func groupCreate(p *worldcreater.Player, words []string, world *World) string {
+	world.mutex.Lock()
+	defer world.mutex.Unlock()
+	if len(words) != 3 {
+		return Errors["INVALID_ARGS"]
+	} else if p.Group != "" {
+		return Errors["ALREADY_IN_GROUP"]
+	} else if groupName := words[2]; slices.Contains(slices.Collect(maps.Keys(world.w.Groups)), groupName) {
+		return Errors["GROUP_NAME_IN_USE"]
+	} else {
+		group := worldcreater.Group{Name: groupName, Players: []string{p.Name}}
+		p.Group = groupName
+		world.w.Groups[groupName] = &group
+		return fmt.Sprintf("OK group=%s", groupName)
+	}
+}
+
+func groupJoin(p *worldcreater.Player, words []string, world *World) string {
+	world.mutex.Lock()
+	defer world.mutex.Unlock()
+	if len(words) != 3 {
+		return Errors["INVALID_ARGS"]
+	} else if p.Group != "" {
+		return Errors["ALREADY_IN_GROUP"]
+	} else if groupName := words[2]; !slices.Contains(slices.Collect(maps.Keys(world.w.Groups)), groupName) {
+		return Errors["GROUP_NOT_FOUND"]
+	} else if !slices.Contains(p.GroupInvites, groupName) {
+		return Errors["NOT_INVITED"]
+	} else {
+		group := world.w.Groups[groupName]
+		group.Players = append(group.Players, p.Name)
+		p.Group = groupName
+		return fmt.Sprintf("OK group=%s", groupName)
+	}
+}
+
+func groupInvite(p *worldcreater.Player, words []string, world *World) string {
+	world.mutex.Lock()
+	defer world.mutex.Unlock()
+	if len(words) != 3 {
+		return Errors["INVALID_ARGS"]
+	} else if p.Group == "" {
+		return Errors["NOT_IN_GROUP"]
+	} else if playerName := words[2]; !slices.Contains(slices.Collect(maps.Keys(world.w.Players)), playerName) {
+		return Errors["PLAYER_NOT_FOUND"]
+	} else {
+		player := world.w.Players[playerName]
+		player.GroupInvites = append(player.GroupInvites, p.Group)
+		return "OK"
+	}
+}
+
+func groupLeave(p *worldcreater.Player, words []string, world *World) string {
+	world.mutex.Lock()
+	defer world.mutex.Unlock()
+	if len(words) != 2 {
+		return Errors["INVALID_ARGS"]
+	} else if p.Group == "" {
+		return Errors["NOT_IN_GROUP"]
+	} else {
+		group := world.w.Groups[p.Group]
+		group.Players = slices.DeleteFunc(group.Players, func(name string) bool {
+			return name == p.Name
+		})
+		if len(group.Players) == 0 {
+			delete(world.w.Groups, group.Name)
+		}
+		p.Group = ""
+		return "OK"
+	}
+}
+
+func groupInfo(p *worldcreater.Player, words []string, world *World) string {
+	world.mutex.Lock()
+	defer world.mutex.Unlock()
+	if len(words) != 2 {
+		return Errors["INVALID_ARGS"]
+	} else if p.Group == "" {
+		return Errors["NOT_IN_GROUP"]
+	} else {
+		group := world.w.Groups[p.Group]
+		info, _ := json.MarshalIndent(*group, "", "    ")
+		return string(info)
+	}
+}
+
+func chatManage(p *worldcreater.Player, words []string, world *World) string {
+	if p.Name == "" {
+		return Errors["USER_NOT_CONNECTED"]
+	} else if len(words) < 3 {
+		return Errors["INVALID_ARGS"]
+	}
+	switch strings.ToUpper(words[1]) {
+	case "GLOBAL":
+		return chatGlobal(p, words, world)
+	case "ROOM":
+		return chatRoom(p, words, world)
+	case "GROUP":
+		return chatGroup(p, words, world)
+	default:
+		return Errors["INVALID_CHAT_SCOPE"]
+	}
+}
+
+func chatGlobal(p *worldcreater.Player, words []string, world *World) string {
+	players := world.w.Players
+	fmt.Println(slices.Collect(maps.Keys(players)))
+	for _, player := range players {
+		if p.Name != player.Name {
+			go sendMsg(player.Con, "event", strings.Join(words[2:], " "))
+		}
+	}
+	return "OK"
+}
+
+func chatGroup(p *worldcreater.Player, words []string, world *World) string {
+	if p.Group == "" {
+		return Errors["NOT_IN_GROUP"]
+	}
+	players := world.w.Players
+	group := world.w.Groups[p.Group]
+	for _, player := range players {
+		if slices.Contains(group.Players, player.Name) && p.Name != player.Name {
+			go sendMsg(player.Con, "event", strings.Join(words[2:], " "))
+		}
+	}
+	return "OK"
+}
+
+func chatRoom(p *worldcreater.Player, words []string, world *World) string {
+	players := world.w.Players
+	room := world.w.World.Locations[p.Location]
+	for _, player := range players {
+		if slices.Contains(room.Players, p.Name) && p.Name != player.Name {
+			go sendMsg(player.Con, "event", strings.Join(words[2:], " "))
+		}
+	}
+	return "OK"
 }

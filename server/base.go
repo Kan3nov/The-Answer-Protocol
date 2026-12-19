@@ -8,11 +8,9 @@ import (
 	"strings"
 	"sync"
 	"time"
-)
 
-type Player struct {
-	name string
-}
+	worldcreater "github.com/qa3boos/tap/server/worldcreater"
+)
 
 type Msg struct {
 	Type string // ping, command, response, event
@@ -29,7 +27,11 @@ type MsgReceiver struct {
 	con    net.Conn
 }
 
-var names []string
+type World struct {
+	w     *worldcreater.Config
+	mutex sync.Mutex
+}
+
 var commands = []string{"CONNECT", "LOOK", "MOVE", "CHAT", "TAKE", "DROP", "INVENTORY", "TALK",
 	"ATTACK", "STATUS", "QUEST", "QUESTS", "WHO", "GROUP", "QUIT"}
 
@@ -42,24 +44,34 @@ func is_cmd(s string) bool {
 	return false
 }
 
-func handleCmd(p *Player, cmd string) (response string, err error) {
+func handleCmd(p *worldcreater.Player, cmd string, world *World) (response string, err error) {
 	cmd = strings.TrimSpace(cmd)
 	words := strings.Fields(cmd)
 	if !is_cmd(words[0]) {
-		response = "ERR 101 INVALID_CMD"
+		response = Errors["INVALID_CMD"]
 		return
 	}
-	response = execCommand(p, words)
+	response = execCommand(p, words, world)
 	return
 }
 
-func execCommand(p *Player, words []string) (response string) {
+func execCommand(p *worldcreater.Player, words []string, world *World) (response string) {
 	words[0] = strings.ToUpper(words[0])
 	switch words[0] {
 	case "CONNECT":
-		response = connect(p, words)
+		response = connect(p, words, world)
 	case "QUIT":
-		response = quit(p, words)
+		response = quit(p, words, world)
+	case "LOOK":
+		response = look(p, words, world)
+	case "MOVE":
+		response = move(p, words, world)
+	case "WHO":
+		response = who(words, world)
+	case "GROUP":
+		response = groupManage(p, words, world)
+	case "CHAT":
+		response = chatManage(p, words, world)
 	}
 	return
 }
@@ -83,8 +95,8 @@ func ReceiveMsg(r MsgReceiver) (response Msg, err error) {
 	return
 }
 
-func handleConnection(con net.Conn, counter *clientCount) {
-	var p Player
+func handleConnection(con net.Conn, counter *clientCount, world *World) {
+	var p worldcreater.Player
 	var msg Msg
 
 	defer func() {
@@ -94,6 +106,7 @@ func handleConnection(con net.Conn, counter *clientCount) {
 		con.Close()
 	}()
 
+	p.Con = con
 	msgReceiver := MsgReceiver{bufio.NewReader(con), con}
 	con.SetReadDeadline(time.Now().Add(15 * time.Second))
 	sendMsg(con, "response", "OK hello proto=1")
@@ -108,7 +121,7 @@ func handleConnection(con net.Conn, counter *clientCount) {
 				} else {
 					fmt.Printf("Client %s disconnected abruptly.\nError: %s\n", con.RemoteAddr(), err)
 				}
-				quit(&p, []string{"quit"})
+				quit(&p, []string{"quit"}, world)
 				return
 			}
 			if strings.TrimSpace(msg.Type) == "ping" {
@@ -117,7 +130,7 @@ func handleConnection(con net.Conn, counter *clientCount) {
 			}
 			break
 		}
-		responseBody, err := handleCmd(&p, msg.Body)
+		responseBody, err := handleCmd(&p, msg.Body, world)
 		if err != nil {
 			sendMsg(con, "response", "Error handling command: "+err.Error())
 		}
@@ -129,12 +142,13 @@ func handleConnection(con net.Conn, counter *clientCount) {
 	}
 }
 
-func StartServer(port int, clientCap int) (err error) {
-	listener, err := net.Listen("tcp", fmt.Sprintf("localhost:%d", port))
+func StartServer(port int, clientCap int, config *worldcreater.Config) (err error) {
 	counter := clientCount{sync.Mutex{}, 0}
+	listener, err := net.Listen("tcp", fmt.Sprintf("localhost:%d", port))
 	if err != nil {
-		fmt.Println(err)
+		return err
 	}
+	world := World{config, sync.Mutex{}}
 
 	defer listener.Close()
 	fmt.Println("Server is up and running...")
@@ -145,13 +159,12 @@ func StartServer(port int, clientCap int) (err error) {
 			clientCon, err = listener.Accept()
 			if err != nil {
 				fmt.Println(err)
+				continue
 			}
-			fmt.Println("Server: Client Connected")
-			go handleConnection(clientCon, &counter)
+			go handleConnection(clientCon, &counter, &world)
 			counter.m.Lock()
 			counter.clientNum += 1
 			counter.m.Unlock()
 		}
-
 	}
 }

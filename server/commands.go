@@ -2,6 +2,7 @@ package server
 
 import (
 	"encoding/json"
+	"fmt"
 	"maps"
 	"slices"
 	"strings"
@@ -53,12 +54,18 @@ func connect(p *yamlparser.Player, words []string, world *World) string {
 func quit(p *yamlparser.Player, words []string, world *World) string {
 	if len(words) != 1 {
 		return Errors["INVALID_ARGS"]
-	}
-
-	if p.Is_connected {
+	} else if p.Is_connected {
 		delete(world.w.Players, p.Name)
 	}
 	return "OK bye"
+}
+
+func who(words []string, world *World) string {
+	if len(words) != 1 {
+		return Errors["INVALID_ARGS"]
+	}
+	nPlayers := len(world.w.Players)
+	return fmt.Sprintf("OK players=%d", nPlayers)
 }
 
 func look(p *yamlparser.Player, words []string) string {

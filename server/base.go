@@ -66,6 +66,8 @@ func execCommand(p *yamlparser.Player, words []string, world *World) (response s
 		response = look(p, words)
 	case "MOVE":
 		response = move(p, words, world)
+	case "WHO":
+		response = who(words, world)
 	}
 	return
 }

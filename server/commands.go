@@ -30,6 +30,7 @@ var Errors = map[string]string{
 	"GROUP_NOT_FOUND":       "ERR 408 GROUP_NOT_FOUND",
 	"NOT_INVITED":           "ERR 411 NOT_INVITED",
 	"PLAYER_NOT_FOUND":      "ERR 412 PLAYER_NOT_FOUND",
+	"INVALID_CHAT_SCOPE":    "ERR 501 INVALID_CHAT_SCOPE",
 	"CONNECTION_FAILED":     "ERR 900 CONNECTION_FAILED",
 	"SEND_FAILED":           "ERR 901 SEND_FAILED",
 }
@@ -223,4 +224,58 @@ func groupInfo(p *worldcreater.Player, words []string, world *World) string {
 		info, _ := json.MarshalIndent(*group, "", "    ")
 		return string(info)
 	}
+}
+
+func chatManage(p *worldcreater.Player, words []string, world *World) string {
+	if p.Name == "" {
+		return Errors["USER_NOT_CONNECTED"]
+	} else if len(words) < 3 {
+		return Errors["INVALID_ARGS"]
+	}
+	switch strings.ToUpper(words[1]) {
+	case "GLOBAL":
+		return chatGlobal(p, words, world)
+	case "ROOM":
+		return chatRoom(p, words, world)
+	case "GROUP":
+		return chatGroup(p, words, world)
+	default:
+		return Errors["INVALID_CHAT_SCOPE"]
+	}
+}
+
+func chatGlobal(p *worldcreater.Player, words []string, world *World) string {
+	players := world.w.Players
+	fmt.Println(slices.Collect(maps.Keys(players)))
+	for _, player := range players {
+		if p.Name != player.Name {
+			go sendMsg(player.Con, "event", strings.Join(words[2:], " "))
+		}
+	}
+	return "OK"
+}
+
+func chatGroup(p *worldcreater.Player, words []string, world *World) string {
+	if p.Group == "" {
+		return Errors["NOT_IN_GROUP"]
+	}
+	players := world.w.Players
+	group := world.w.Groups[p.Group]
+	for _, player := range players {
+		if slices.Contains(group.Players, player.Name) && p.Name != player.Name {
+			go sendMsg(player.Con, "event", strings.Join(words[2:], " "))
+		}
+	}
+	return "OK"
+}
+
+func chatRoom(p *worldcreater.Player, words []string, world *World) string {
+	players := world.w.Players
+	room := world.w.World.Locations[p.Location]
+	for _, player := range players {
+		if slices.Contains(room.Players, p.Name) && p.Name != player.Name {
+			go sendMsg(player.Con, "event", strings.Join(words[2:], " "))
+		}
+	}
+	return "OK"
 }

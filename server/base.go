@@ -70,6 +70,8 @@ func execCommand(p *worldcreater.Player, words []string, world *World) (response
 		response = who(words, world)
 	case "GROUP":
 		response = groupManage(p, words, world)
+	case "CHAT":
+		response = chatManage(p, words, world)
 	}
 	return
 }
@@ -104,6 +106,7 @@ func handleConnection(con net.Conn, counter *clientCount, world *World) {
 		con.Close()
 	}()
 
+	p.Con = con
 	msgReceiver := MsgReceiver{bufio.NewReader(con), con}
 	con.SetReadDeadline(time.Now().Add(15 * time.Second))
 	sendMsg(con, "response", "OK hello proto=1")
@@ -163,6 +166,5 @@ func StartServer(port int, clientCap int, config *worldcreater.Config) (err erro
 			counter.clientNum += 1
 			counter.m.Unlock()
 		}
-
 	}
 }

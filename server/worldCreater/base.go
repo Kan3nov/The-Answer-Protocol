@@ -1,12 +1,14 @@
 package worldcreater
 
 import (
+	"net"
 	"os"
 
 	"go.yaml.in/yaml/v4"
 )
 
 type Player struct {
+	Con          net.Conn
 	Name         string
 	Location     string
 	Is_connected bool

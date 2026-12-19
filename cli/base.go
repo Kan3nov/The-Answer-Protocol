@@ -51,6 +51,19 @@ func InitiateCLI(port int) {
 		fmt.Println(response.Body)
 	}
 	scanner := bufio.NewScanner(os.Stdin)
+	go func() {
+		for {
+			response, err = client.ReceiveMsg(conM)
+			if err != nil {
+				fmt.Println("Error Recieving Message\nError:", err)
+				break
+			}
+			fmt.Println(response.Body)
+			if response.Body == "OK bye" {
+				break
+			}
+		}
+	}()
 	for {
 		fmt.Print("> ")
 		if scanner.Scan() {
@@ -60,18 +73,9 @@ func InitiateCLI(port int) {
 			}
 			s := strings.TrimSpace(scanner.Text())
 			err := client.SendMsg(conM, "command", s)
-			if strings.ToUpper(s) == "DISCONNECT" {
-				break
-			}
 			if err != nil {
 				fmt.Println(err)
 			}
-			response, err = client.ReceiveMsg(conM)
-			if err != nil {
-				fmt.Println(err)
-				break
-			}
-			fmt.Println(response.Body)
 			if response.Body == "OK bye" {
 				break
 			}

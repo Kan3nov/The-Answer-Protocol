@@ -7,12 +7,12 @@ import (
 	"os"
 
 	"github.com/qa3boos/tap/server"
-	yamlparser "github.com/qa3boos/tap/server/yamlParser"
+	worldcreater "github.com/qa3boos/tap/server/worldCreater"
 )
 
 func main() {
 	var err error
-	config, err := yamlparser.LoadConfig("server/config/config.yaml")
+	config, err := worldcreater.LoadConfig("server/config/config.yaml")
 	if err != nil {
 		fmt.Println(err)
 		os.Exit(1)

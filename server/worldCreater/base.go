@@ -1,4 +1,4 @@
-package yamlparser
+package worldcreater
 
 import (
 	"os"
@@ -10,6 +10,13 @@ type Player struct {
 	Name         string
 	Location     string
 	Is_connected bool
+	Group        string
+	GroupInvites []string
+}
+
+type Group struct {
+	Name    string
+	Players []string
 }
 
 type Config struct {
@@ -17,6 +24,7 @@ type Config struct {
 	Items   map[string]Item `yaml:"items"`
 	NPCs    map[string]NPC  `yaml:"npcs"`
 	Players map[string]*Player
+	Groups  map[string]*Group
 }
 
 type WorldConfig struct {
@@ -67,6 +75,7 @@ func LoadConfig(path string) (*Config, error) {
 		return nil, err
 	}
 	config.Players = make(map[string]*Player)
+	config.Groups = make(map[string]*Group)
 
 	return &config, nil
 }

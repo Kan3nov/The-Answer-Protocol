@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	yamlparser "github.com/qa3boos/tap/server/yamlParser"
+	worldcreater "github.com/qa3boos/tap/server/worldCreater"
 )
 
 type Msg struct {
@@ -28,7 +28,7 @@ type MsgReceiver struct {
 }
 
 type World struct {
-	w     *yamlparser.Config
+	w     *worldcreater.Config
 	mutex sync.Mutex
 }
 
@@ -44,7 +44,7 @@ func is_cmd(s string) bool {
 	return false
 }
 
-func handleCmd(p *yamlparser.Player, cmd string, world *World) (response string, err error) {
+func handleCmd(p *worldcreater.Player, cmd string, world *World) (response string, err error) {
 	cmd = strings.TrimSpace(cmd)
 	words := strings.Fields(cmd)
 	if !is_cmd(words[0]) {
@@ -55,7 +55,7 @@ func handleCmd(p *yamlparser.Player, cmd string, world *World) (response string,
 	return
 }
 
-func execCommand(p *yamlparser.Player, words []string, world *World) (response string) {
+func execCommand(p *worldcreater.Player, words []string, world *World) (response string) {
 	words[0] = strings.ToUpper(words[0])
 	switch words[0] {
 	case "CONNECT":
@@ -68,6 +68,8 @@ func execCommand(p *yamlparser.Player, words []string, world *World) (response s
 		response = move(p, words, world)
 	case "WHO":
 		response = who(words, world)
+	case "GROUP":
+		response = groupManage(p, words, world)
 	}
 	return
 }
@@ -92,7 +94,7 @@ func ReceiveMsg(r MsgReceiver) (response Msg, err error) {
 }
 
 func handleConnection(con net.Conn, counter *clientCount, world *World) {
-	var p yamlparser.Player
+	var p worldcreater.Player
 	var msg Msg
 
 	defer func() {
@@ -137,7 +139,7 @@ func handleConnection(con net.Conn, counter *clientCount, world *World) {
 	}
 }
 
-func StartServer(port int, clientCap int, config *yamlparser.Config) (err error) {
+func StartServer(port int, clientCap int, config *worldcreater.Config) (err error) {
 	counter := clientCount{sync.Mutex{}, 0}
 	listener, err := net.Listen("tcp", fmt.Sprintf("localhost:%d", port))
 	if err != nil {

@@ -8,11 +8,9 @@ import (
 	"strings"
 	"sync"
 	"time"
-)
 
-type Player struct {
-	name string
-}
+	yamlparser "github.com/qa3boos/tap/server/yamlParser"
+)
 
 type Msg struct {
 	Type string // ping, command, response, event
@@ -29,6 +27,11 @@ type MsgReceiver struct {
 	con    net.Conn
 }
 
+type World struct {
+	w     *yamlparser.Config
+	mutex sync.Mutex
+}
+
 var names []string
 var commands = []string{"CONNECT", "LOOK", "MOVE", "CHAT", "TAKE", "DROP", "INVENTORY", "TALK",
 	"ATTACK", "STATUS", "QUEST", "QUESTS", "WHO", "GROUP", "QUIT"}
@@ -42,24 +45,28 @@ func is_cmd(s string) bool {
 	return false
 }
 
-func handleCmd(p *Player, cmd string) (response string, err error) {
+func handleCmd(p *yamlparser.Player, cmd string, world *World) (response string, err error) {
 	cmd = strings.TrimSpace(cmd)
 	words := strings.Fields(cmd)
 	if !is_cmd(words[0]) {
-		response = "ERR 101 INVALID_CMD"
+		response = Errors["INVALID_CMD"]
 		return
 	}
-	response = execCommand(p, words)
+	response = execCommand(p, words, world)
 	return
 }
 
-func execCommand(p *Player, words []string) (response string) {
+func execCommand(p *yamlparser.Player, words []string, world *World) (response string) {
 	words[0] = strings.ToUpper(words[0])
 	switch words[0] {
 	case "CONNECT":
-		response = connect(p, words)
+		response = connect(p, words, world)
 	case "QUIT":
 		response = quit(p, words)
+	case "LOOK":
+		response = look(p, words)
+	case "MOVE":
+		response = move(p, words, world)
 	}
 	return
 }
@@ -83,8 +90,8 @@ func ReceiveMsg(r MsgReceiver) (response Msg, err error) {
 	return
 }
 
-func handleConnection(con net.Conn, counter *clientCount) {
-	var p Player
+func handleConnection(con net.Conn, counter *clientCount, world *World) {
+	var p yamlparser.Player
 	var msg Msg
 
 	defer func() {
@@ -117,7 +124,7 @@ func handleConnection(con net.Conn, counter *clientCount) {
 			}
 			break
 		}
-		responseBody, err := handleCmd(&p, msg.Body)
+		responseBody, err := handleCmd(&p, msg.Body, world)
 		if err != nil {
 			sendMsg(con, "response", "Error handling command: "+err.Error())
 		}
@@ -129,12 +136,13 @@ func handleConnection(con net.Conn, counter *clientCount) {
 	}
 }
 
-func StartServer(port int, clientCap int) (err error) {
-	listener, err := net.Listen("tcp", fmt.Sprintf("localhost:%d", port))
+func StartServer(port int, clientCap int, config *yamlparser.Config) (err error) {
 	counter := clientCount{sync.Mutex{}, 0}
+	listener, err := net.Listen("tcp", fmt.Sprintf("localhost:%d", port))
 	if err != nil {
-		fmt.Println(err)
+		return err
 	}
+	world := World{config, sync.Mutex{}}
 
 	defer listener.Close()
 	fmt.Println("Server is up and running...")
@@ -145,9 +153,9 @@ func StartServer(port int, clientCap int) (err error) {
 			clientCon, err = listener.Accept()
 			if err != nil {
 				fmt.Println(err)
+				continue
 			}
-			fmt.Println("Server: Client Connected")
-			go handleConnection(clientCon, &counter)
+			go handleConnection(clientCon, &counter, &world)
 			counter.m.Lock()
 			counter.clientNum += 1
 			counter.m.Unlock()

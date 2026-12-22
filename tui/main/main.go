@@ -1,10 +1,10 @@
 package main
 
 import (
-	"github.com/qa3boos/tap/cli"
+	"github.com/qa3boos/tap/tui"
 )
 
 func main() {
 	port := 8000
-	cli.InitiateCLI(port)
+	tui.InitiateCLI(port)
 }

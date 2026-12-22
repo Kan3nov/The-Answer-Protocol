@@ -1,18 +1,16 @@
-package cli
+package tui
 
 import (
-	"bufio"
 	"context"
 	"fmt"
-	"os"
-	"strings"
 	"sync"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/qa3boos/tap/client"
 )
 
-func heartbeat(conM *client.ConMutex, ctx context.Context) {
+func heartbeat(conM *client.ConMutex, ctx context.Context, p *tea.Program) {
 	ticker := time.NewTicker(5 * time.Second)
 	defer ticker.Stop()
 
@@ -23,7 +21,7 @@ func heartbeat(conM *client.ConMutex, ctx context.Context) {
 		case <-ticker.C:
 			err := client.SendMsg(conM, "ping", "")
 			if err != nil {
-				fmt.Println("Heartbeat failed:", err)
+				p.Send("Heartbeat failed:" + err.Error())
 				return
 			}
 		}
@@ -36,54 +34,40 @@ func InitiateCLI(port int) {
 		fmt.Println("Error initiating client:", err)
 		return
 	}
+	var p *tea.Program
+	go RunProgram(conM, &p)
+	for {
+		if p != nil {
+			break
+		}
+	}
 	ctx, cancel := context.WithCancel(context.Background())
 	var wg sync.WaitGroup
 	wg.Add(1)
 
 	go func() {
 		defer wg.Done()
-		heartbeat(conM, ctx)
+		heartbeat(conM, ctx, p)
 	}()
 	response, err := client.ReceiveMsg(conM)
 	if err != nil {
-		fmt.Println(err)
+		p.Send(err)
 	} else {
-		fmt.Println(response.Body)
+		p.Send(response)
 	}
-	scanner := bufio.NewScanner(os.Stdin)
-	go func() {
+	func() {
 		for {
 			response, err = client.ReceiveMsg(conM)
 			if err != nil {
-				fmt.Println("Error Recieving Message\nError:", err)
+				p.Send(err)
 				break
 			}
-			fmt.Println(response.Body)
+			p.Send(response)
 			if response.Body == "OK bye" {
 				break
 			}
 		}
 	}()
-	for {
-		fmt.Print("> ")
-		if scanner.Scan() {
-			if len(scanner.Text()) > 1024 {
-				fmt.Print("Error, messages can't be longer than 1024 characters")
-				continue
-			}
-			s := strings.TrimSpace(scanner.Text())
-			err := client.SendMsg(conM, "command", s)
-			if err != nil {
-				fmt.Println(err)
-			}
-			if response.Body == "OK bye" {
-				break
-			}
-		}
-		if err = scanner.Err(); err != nil {
-			fmt.Println(err)
-		}
-	}
 	cancel()
 	conM.Con.Close()
 	wg.Wait()

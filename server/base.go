@@ -76,6 +76,8 @@ func execCommand(p *worldcreater.Player, words []string, world *World) (response
 		response = showStatus(p)
 	case "TALK":
 		response = Talk(p, words, world)
+	case "QUESTS":
+		response = questLists(world)
 	}
 	return
 }

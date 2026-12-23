@@ -1,65 +1,234 @@
+
 pschema:
-  hp: 50
-  baseAttack: 10
-  specialAttack: 15
+  hp: 100
+  baseAttack: 12
+  specialAttack: 20
   luck: 5
+
 world:
   locations:
     start:
-      name: "Village Square"
-      description: "A bustling square with cobblestone paths."
+      name: "Eldoria Village"
+      description: "A peaceful village surrounded by forests. Its residents have begun to fear the creatures gathering nearby."
       exits:
-        north: "tavern"
-        east: "shop"
+        north: "dark_forest"
+        east: "blacksmith"
+        west: "tavern"
       npcs:
-        guard:
-          name: "Village Guard"
+        village_guard:
+          name: "Captain Roland"
           kind: "quest_giver"
-          description: "A stern-looking guard watching over the square."
-          dialogue: ["Stay safe, traveler.", "The roads can be dangerous."]
+          description: "An experienced guard responsible for protecting the village."
+          dialogue:
+            - "The forest has become dangerous lately."
+            - "We need someone brave enough to help us."
           stats:
-            hp: 20
-    tavern:
-      name: "The Prancing Pony"
-      description: "A cozy tavern filled with warmth and laughter."
+            hp: 80
+            damage: 12
+          quests:
+            - quest_id: "quest_001"
+              status: "available"
+              qtype: "defeat"
+              description: "Defeat 3 wolves in the Dark Forest."
+              target: "forest_wolf"
+              required: 3
+              reward:
+                - "health_potion"
+                - "gold_coin"
+
+    dark_forest:
+      name: "Dark Forest"
+      description: "A dangerous forest filled with wild creatures and mysterious sounds."
       exits:
         south: "start"
-      items: ["ale"]
+        east: "abandoned_cave"
       npcs:
-        merchant:
-          name: "devil"
+        forest_wolf:
+          name: "Wild Wolf"
           kind: "enemy"
-          description: "A friendly merchant eager to trade."
-          dialogue: ["Welcome to my shop!", "What can I get for you today?"]
+          description: "A hostile wolf hunting anything that enters its territory."
+          dialogue:
+            - "The wolf growls aggressively."
           stats:
-            hp: 15
-            damage: 50
-    shop:
-      name: "General Store"
-      description: "Shelves lined with various goods and supplies."
+            hp: 35
+            damage: 10
+        forest_goblin:
+          name: "Forest Goblin"
+          kind: "enemy"
+          description: "A small but dangerous creature carrying a rusty weapon."
+          dialogue:
+            - "The goblin prepares to attack!"
+          stats:
+            hp: 50
+            damage: 15
+      items:
+        - "herb"
+
+    abandoned_cave:
+      name: "Abandoned Cave"
+      description: "An old cave that once belonged to miners. Strange creatures now occupy it."
+      exits:
+        west: "dark_forest"
+        north: "ancient_chamber"
+      npcs:
+        cave_troll:
+          name: "Cave Troll"
+          kind: "enemy"
+          description: "A massive creature guarding the cave entrance."
+          dialogue:
+            - "The troll roars and blocks your path."
+          stats:
+            hp: 120
+            damage: 25
+      items:
+        - "iron_ore"
+        - "rare_crystal"
+
+    ancient_chamber:
+      name: "Ancient Chamber"
+      description: "A forgotten chamber containing an ancient treasure."
+      exits:
+        south: "abandoned_cave"
+      npcs:
+        ancient_guardian:
+          name: "Ancient Guardian"
+          kind: "enemy"
+          description: "A powerful guardian protecting the ancient treasure."
+          dialogue:
+            - "You are not worthy of this treasure."
+          stats:
+            hp: 200
+            damage: 35
+      items:
+        - "ancient_sword"
+
+    tavern:
+      name: "The Golden Dragon Tavern"
+      description: "A busy tavern where adventurers gather to share stories."
+      exits:
+        east: "start"
+      npcs:
+        old_merchant:
+          name: "Marcus"
+          kind: "dialogue"
+          description: "An old traveler who knows many stories about the kingdom."
+          dialogue:
+            - "I have traveled across many kingdoms."
+            - "They say an ancient treasure lies beyond the forest."
+            - "Be careful. Not everything in this world is what it seems."
+
+    blacksmith:
+      name: "Iron Hammer Blacksmith"
+      description: "A workshop filled with weapons, armor, and tools."
       exits:
         west: "start"
       npcs:
-        baia:
-          name: "abu ahmed"
-          kind: "quest_giver"
-          description: "not good and not bad person wating you jsut to start a conversation"
-          dialogue: ["slaamoo 3alaycom", "kafak jarna"]
+        blacksmith:
+          name: "Gareth"
+          kind: "dialogue"
+          description: "A skilled blacksmith who can craft powerful equipment."
+          dialogue:
+            - "Welcome, adventurer."
+            - "Bring me rare materials and I might craft something useful."
+
 items:
-  ale:
-    name: "Frothy Ale"
-    description: "A refreshing drink that restores energy."
+  health_potion:
+    name: "Health Potion"
+    description: "A magical potion that restores 30 HP."
     obtainable: true
-npcs:
-  guard:
-    name: "Village Guard"
-    description: "A stern-looking guard watching over the square."
-    dialogue: ["Stay safe, traveler.", "The roads can be dangerous."]
-    stats:
-      hp: 20
-  merchant:
-    name: "Shop Keeper"
-    description: "A friendly merchant eager to trade."
-    dialogue: ["Welcome to my shop!", "What can I get for you today?"]
-    stats:
-      hp: 15
+    enhancer: false
+    rank: 1
+    effects:
+      - type: "heal"
+        value: 30
+        duration: 0
+
+  greater_health_potion:
+    name: "Greater Health Potion"
+    description: "A powerful potion that restores 60 HP."
+    obtainable: true
+    enhancer: false
+    rank: 2
+    effects:
+      - type: "heal"
+        value: 60
+        duration: 0
+
+  iron_sword:
+    name: "Iron Sword"
+    description: "A reliable sword that increases your attack power."
+    obtainable: true
+    enhancer: true
+    rank: 1
+    effects:
+      - type: "attack_boost"
+        value: 15
+        duration: 3
+
+  ancient_sword:
+    name: "Ancient Sword"
+    description: "A legendary sword containing ancient power."
+    obtainable: true
+    enhancer: true
+    rank: 5
+    effects:
+      - type: "attack_boost"
+        value: 40
+        duration: 5
+
+  wooden_shield:
+    name: "Wooden Shield"
+    description: "Blocks the next incoming enemy attack completely."
+    obtainable: true
+    enhancer: true
+    rank: 1
+    effects:
+      - type: "full_defense"
+        value: 100
+        duration: 1
+
+  stamina_elixir:
+    name: "Stamina Elixir"
+    description: "Temporarily increases your stamina by 50 percent."
+    obtainable: true
+    enhancer: false
+    rank: 2
+    effects:
+      - type: "stamina_boost"
+        value: 50
+        duration: 3
+
+  herb:
+    name: "Healing Herb"
+    description: "A common medicinal plant found in forests."
+    obtainable: true
+    enhancer: false
+    rank: 1
+    effects:
+      - type: "heal"
+        value: 10
+        duration: 0
+
+  iron_ore:
+    name: "Iron Ore"
+    description: "A piece of iron ore that can be used by blacksmiths."
+    obtainable: true
+    enhancer: false
+    rank: 1
+    effects: []
+
+  rare_crystal:
+    name: "Rare Crystal"
+    description: "A mysterious crystal containing magical energy."
+    obtainable: true
+    enhancer: false
+    rank: 3
+    effects: []
+
+  gold_coin:
+    name: "Gold Coin"
+    description: "Currency used throughout the kingdom."
+    obtainable: true
+    enhancer: false
+    rank: 1
+    effects: []

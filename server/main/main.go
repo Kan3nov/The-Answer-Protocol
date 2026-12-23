@@ -14,6 +14,7 @@ func main() {
 		fmt.Println(err)
 		os.Exit(1)
 	}
+	//fmt.Print((config))
 	port := 8000
 	err = server.StartServer(port, 2, config)
 	fmt.Println("Error running server.\n", err)

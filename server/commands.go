@@ -324,3 +324,17 @@ func showStatus(p *worldcreater.Player) string {
 	result, _ := json.MarshalIndent(data, "", "    ")
 	return "OK " + string(result)
 }
+
+func Talk(p *worldcreater.Player, words []string, world *World) string {
+	for locName, value := range world.w.World.Locations{
+		if locName == p.Location{
+			for npc, npcValue := range value.Npcs{
+				if npc == words[1]{
+					return strings.Join(npcValue.Dialogue, ",")
+				}
+			}
+			return Errors["NPC_NOT_FOUND"]
+		}
+	}
+	return Errors["NPC_NOT_FOUND"]
+}

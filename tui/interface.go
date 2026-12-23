@@ -53,7 +53,6 @@ var (
 	}()
 	outputStyle = func(width int) lipgloss.Style {
 		return lipgloss.NewStyle().
-			Foreground(lipgloss.Color("#B5B2D6")).
 			Background(lipgloss.Color("#161B22")).
 			Border(lipgloss.Border{
 				Left: "▌",
@@ -235,7 +234,10 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.vp.SetWidth(msg.Width)
 	case server.Msg:
 		if msg.Type == "response" {
-			m.output = msg.Body
+			m.output = stylizeResonse(msg.Body)
+			if msg.Body == "OK bye" {
+				return m, tea.Quit
+			}
 		} else {
 			m.vp.SetContent(m.vp.GetContent() + "> " + msg.Body + "\n")
 		}
@@ -380,6 +382,7 @@ func (m model) View() tea.View {
 		s = m.list.View()
 		v := tea.NewView(s)
 		v.AltScreen = true
+		v.BackgroundColor = lipgloss.Color("#0a1128")
 		return v
 	} else if m.focus == 0 {
 		s = lipgloss.JoinVertical(lipgloss.Left,
@@ -420,4 +423,16 @@ func headerView(s string, width int) string {
 func footerView(width int) string {
 	line := strings.Repeat("─", width)
 	return lipgloss.JoinHorizontal(lipgloss.Center, line)
+}
+
+func stylizeResonse(response string) string {
+	okStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#03a200")).Background(lipgloss.Color("#161B22"))
+	errStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#b60000")).Background(lipgloss.Color("#161B22"))
+	textStyle := textStyle().Background(lipgloss.Color("#161B22"))
+	if state := response[:2]; state == "OK" {
+		response = okStyle.Render(response[:2]) + textStyle.Render(response[2:])
+	} else {
+		response = errStyle.Render(response)
+	}
+	return response
 }

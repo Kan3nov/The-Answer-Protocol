@@ -35,29 +35,27 @@ func InitiateCLI(port int) {
 		return
 	}
 	var p *tea.Program
-	go RunProgram(conM, &p)
-	for {
-		if p != nil {
-			break
-		}
-	}
 	ctx, cancel := context.WithCancel(context.Background())
 	var wg sync.WaitGroup
 	wg.Add(1)
 
 	go func() {
+		for {
+			if p != nil {
+				break
+			}
+		}
 		defer wg.Done()
 		heartbeat(conM, ctx, p)
 	}()
-	response, err := client.ReceiveMsg(conM)
-	if err != nil {
-		p.Send(err)
-	} else {
-		p.Send(response)
-	}
-	func() {
+	go func() {
 		for {
-			response, err = client.ReceiveMsg(conM)
+			if p != nil {
+				break
+			}
+		}
+		for {
+			response, err := client.ReceiveMsg(conM)
 			if err != nil {
 				p.Send(err)
 				break
@@ -68,6 +66,7 @@ func InitiateCLI(port int) {
 			}
 		}
 	}()
+	RunProgram(conM, &p)
 	cancel()
 	conM.Con.Close()
 	wg.Wait()

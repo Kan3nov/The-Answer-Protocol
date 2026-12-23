@@ -25,6 +25,13 @@ const (
 	QuestAvailable QuestStatus = "available"
 )
 
+type NpcType string
+
+const (
+	QustGiver NpcType = "quest_giver"
+	Enemy     NpcType = "enemy"
+)
+
 type Effect struct {
 	Type     EffectType
 	Value    float64
@@ -62,7 +69,6 @@ type Config struct {
 	World   WorldConfig      `yaml:"world"`
 	Pschema PlayerSchema     `yaml:"pschema"`
 	Items   map[string]*Item `yaml:"items"`
-	NPCs    map[string]NPC   `yaml:"npcs"`
 	Players map[string]*Player
 	Groups  map[string]*Group
 	Quests  map[string]*Quest
@@ -83,14 +89,9 @@ type Location struct {
 	Name        string            `yaml:"name"`
 	Description string            `yaml:"description"`
 	Exits       map[string]string `yaml:"exits"`
-	Spawns      []Spawn           `yaml:"spawns"`
+	Npcs        map[string]NPC    `yaml:"npcs"`
 	Items       []string          `yaml:"items"`
 	Players     []string
-}
-
-type Spawn struct {
-	NPCType string `yaml:"npc_type"`
-	Count   int    `yaml:"count"`
 }
 
 type Item struct {
@@ -106,13 +107,15 @@ type Item struct {
 
 type NPC struct {
 	Name        string   `yaml:"name"`
+	Kind        NpcType  `yaml:"kind"`
 	Description string   `yaml:"description"`
 	Dialogue    []string `yaml:"dialogue"`
 	Stats       NPCStats `yaml:"stats"`
 }
 
 type NPCStats struct {
-	HP int `yaml:"hp"`
+	HP     int  `yaml:"hp"`
+	Damage int  `yaml:"damage"`
 }
 
 func LoadConfig(path string) (*Config, error) {

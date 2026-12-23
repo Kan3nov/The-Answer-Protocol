@@ -11,23 +11,40 @@ world:
       exits:
         north: "tavern"
         east: "shop"
-      spawns:
-        - npc_type: "guard"
-          count: 1
+      npcs:
+        guard:
+          name: "Village Guard"
+          kind: "quest_giver"
+          description: "A stern-looking guard watching over the square."
+          dialogue: ["Stay safe, traveler.", "The roads can be dangerous."]
+          stats:
+            hp: 20
     tavern:
       name: "The Prancing Pony"
       description: "A cozy tavern filled with warmth and laughter."
       exits:
         south: "start"
       items: ["ale"]
+      npcs:
+        merchant:
+          name: "devil"
+          kind: "enemy"
+          description: "A friendly merchant eager to trade."
+          dialogue: ["Welcome to my shop!", "What can I get for you today?"]
+          stats:
+            hp: 15
+            damage: 50
     shop:
       name: "General Store"
       description: "Shelves lined with various goods and supplies."
       exits:
         west: "start"
-      spawns:
-        - npc_type: "merchant"
-          count: 1
+      npcs:
+        baia:
+          name: "abu ahmed"
+          kind: "quest_giver"
+          description: "not good and not bad person wating you jsut to start a conversation"
+          dialogue: ["slaamoo 3alaycom", "kafak jarna"]
 items:
   ale:
     name: "Frothy Ale"

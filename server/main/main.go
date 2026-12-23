@@ -1,11 +1,8 @@
 package main
 
 import (
-	// "fmt"
-
 	"fmt"
 	"os"
-
 	"github.com/qa3boos/tap/server"
 	worldcreater "github.com/qa3boos/tap/server/worldcreater"
 )

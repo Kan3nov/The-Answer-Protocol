@@ -1,3 +1,8 @@
+pschema:
+  hp: 50
+  baseAttack: 10
+  specialAttack: 15
+  luck: 5
 world:
   locations:
     start:

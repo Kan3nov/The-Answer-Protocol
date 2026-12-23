@@ -72,6 +72,8 @@ func execCommand(p *worldcreater.Player, words []string, world *World) (response
 		response = groupManage(p, words, world)
 	case "CHAT":
 		response = chatManage(p, words, world)
+	case "STATUS":
+		response = showStatus(p)
 	}
 	return
 }
@@ -98,6 +100,8 @@ func ReceiveMsg(r MsgReceiver) (response Msg, err error) {
 func handleConnection(con net.Conn, counter *clientCount, world *World) {
 	var p worldcreater.Player
 	var msg Msg
+
+	p.CurrentQuest = &worldcreater.QuestProgress{}
 
 	defer func() {
 		counter.m.Lock()

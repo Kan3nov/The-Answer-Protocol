@@ -53,6 +53,10 @@ func connect(p *worldcreater.Player, words []string, world *World) string {
 	world.w.World.Locations["start"] = location
 	world.w.Players[p.Name] = p
 	p.Location = "start"
+	p.BaseAttack = world.w.Pschema.BaseAttack
+	p.SpecialAttack = world.w.Pschema.SpecialAttack
+	p.Hp = world.w.Pschema.Hp
+	p.Luck = world.w.Pschema.Luck
 	world.mutex.Unlock()
 
 	return "OK connected"

@@ -1,19 +1,77 @@
 package worldcreater
 
 import (
+	"fmt"
 	"net"
 	"os"
 
 	"go.yaml.in/yaml/v4"
 )
 
+type EffectType string
+
+const (
+	EffectDamage       EffectType = "damage"
+	EffectAttackBoost  EffectType = "attack_boost"
+	EffectHeal         EffectType = "heal"
+	EffectFullDefense  EffectType = "full_defense"
+	EffectStaminaBoost EffectType = "stamina_boost"
+)
+
+type QuestStatus string
+type QuestType string
+
+const (
+	QuestCompleted QuestStatus = "completed"
+	QuestActive    QuestStatus = "active"
+	QuestAvailable QuestStatus = "available"
+)
+
+const (
+	Defeat  QuestType = "defeat"
+	Collect QuestType = "collect"
+)
+
+type NpcType string
+
+const (
+	QustGiver NpcType = "quest_giver"
+	Enemy     NpcType = "enemy"
+	Dialogue  NpcType = "dialogue"
+)
+
+type Effect struct {
+	Type     EffectType
+	Value    float64
+	Duration int
+}
+
+type QuestProgress struct {
+	Quest    *Quest
+	Progress int
+}
+
 type Player struct {
-	Con          net.Conn
-	Name         string
-	Location     string
-	Is_connected bool
-	Group        string
-	GroupInvites []string
+	Con           net.Conn
+	Name          string
+	Level         int
+	Location      string
+	Is_connected  bool
+	Group         string
+	GroupInvites  []string
+	Hp            int
+	BaseAttack    int
+	SpecialAttack int
+	Luck          int
+	CurrentQuest  *QuestProgress
+	Inventory     []*Item
+}
+
+type PlayerSchema struct {
+	Hp            int `yaml:"hp"`
+	BaseAttack    int `yaml:"baseAttack"`
+	SpecialAttack int `yaml:"specialAttack"`
+	Luck          int `yaml:"luck"`
 }
 
 type Group struct {
@@ -22,11 +80,23 @@ type Group struct {
 }
 
 type Config struct {
-	World   WorldConfig     `yaml:"world"`
-	Items   map[string]Item `yaml:"items"`
-	NPCs    map[string]NPC  `yaml:"npcs"`
-	Players map[string]*Player
-	Groups  map[string]*Group
+	World   WorldConfig      `yaml:"world"`
+	Pschema PlayerSchema     `yaml:"pschema"`
+	Items   map[string]*Item `yaml:"items"`
+
+	Players map[string]*Player `yaml:"-"`
+	Groups  map[string]*Group  `yaml:"-"`
+	Quests  map[string]*Quest  `yaml:"-"`
+}
+
+type Quest struct {
+    QuestID     string      `yaml:"quest_id"`
+    Status      QuestStatus `yaml:"status"`
+    Qtype       QuestType   `yaml:"qtype"`
+    Description string      `yaml:"description"`
+    Target      string      `yaml:"target"`
+    Required    int         `yaml:"required"`
+    Reward      []string    `yaml:"reward"`
 }
 
 type WorldConfig struct {
@@ -37,31 +107,34 @@ type Location struct {
 	Name        string            `yaml:"name"`
 	Description string            `yaml:"description"`
 	Exits       map[string]string `yaml:"exits"`
-	Spawns      []Spawn           `yaml:"spawns"`
+	Npcs        map[string]NPC    `yaml:"npcs"`
 	Items       []string          `yaml:"items"`
 	Players     []string
 }
 
-type Spawn struct {
-	NPCType string `yaml:"npc_type"`
-	Count   int    `yaml:"count"`
-}
-
 type Item struct {
-	Name        string `yaml:"name"`
-	Description string `yaml:"description"`
-	Obtainable  bool   `yaml:"obtainable"`
+	Name         string `yaml:"name"`
+	OrigLocation Location
+	Description  string `yaml:"description"`
+	Obtainable   bool   `yaml:"obtainable"`
+	Owend        bool
+	Effects      []Effect
+	Enhancer     bool
+	Rank         int
 }
 
 type NPC struct {
 	Name        string   `yaml:"name"`
+	Kind        NpcType  `yaml:"kind"`
 	Description string   `yaml:"description"`
 	Dialogue    []string `yaml:"dialogue"`
 	Stats       NPCStats `yaml:"stats"`
+	Quests      []*Quest `yaml:"quests"`
 }
 
 type NPCStats struct {
-	HP int `yaml:"hp"`
+	HP     int `yaml:"hp"`
+	Damage int `yaml:"damage"`
 }
 
 func LoadConfig(path string) (*Config, error) {
@@ -72,12 +145,37 @@ func LoadConfig(path string) (*Config, error) {
 
 	var config Config
 
-	err = yaml.Load(data, &config, yaml.WithKnownFields())
-	if err != nil {
+	if err := yaml.Load(data, &config); err != nil {
 		return nil, err
 	}
+
 	config.Players = make(map[string]*Player)
 	config.Groups = make(map[string]*Group)
+	config.Quests = make(map[string]*Quest)
+
+	// Register all NPC quests
+	for _, location := range config.World.Locations {
+		for _, npc := range location.Npcs {
+			for _, quest := range npc.Quests {
+
+				if quest == nil {
+					return nil, fmt.Errorf("nil quest found")
+				}
+
+				if quest.QuestID == "" {
+					return nil, fmt.Errorf("quest ID cannot be empty")
+				}
+
+				if _, exists := config.Quests[quest.QuestID]; exists {
+					return nil, fmt.Errorf(
+						"duplicate quest ID: %s", quest.QuestID,
+					)
+				}
+
+				config.Quests[quest.QuestID] = quest
+			}
+		}
+	}
 
 	return &config, nil
 }

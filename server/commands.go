@@ -46,7 +46,7 @@ func connect(p *worldcreater.Player, words []string, world *World) string {
 	}
 	p.Name = words[1]
 	p.Is_connected = true
-
+	//p.Level = 0
 	world.mutex.Lock()
 	location := world.w.World.Locations["start"]
 	location.Players = append(location.Players, p.Name)
@@ -298,4 +298,29 @@ func chatRoom(p *worldcreater.Player, words []string, world *World) string {
 		}
 	}
 	return "OK"
+}
+
+func showStatus(p *worldcreater.Player) string {
+	data := struct {
+		Level         int    `json:"Level"`
+		HP            int    `json:"HP"`
+		BaseAttack    int    `json:"BaseAttack"`
+		SpecialAttack int    `json:"SpecialAttack"`
+		Luck          int    `json:"Luck"`
+		CurrentQuest  string `json:"CurrentQuest"`
+	}{
+		Level:         p.Level,
+		HP:            p.Hp,
+		BaseAttack:    p.BaseAttack,
+		SpecialAttack: p.SpecialAttack,
+		Luck:          p.Luck,
+		CurrentQuest: func() string {
+			if p.CurrentQuest != nil && p.CurrentQuest.Quest != nil{
+				return p.CurrentQuest.Quest.Description
+			}
+			return "No active quest"
+		}(),
+	}
+	result, _ := json.MarshalIndent(data, "", "    ")
+	return "OK " + string(result)
 }

@@ -74,6 +74,8 @@ func execCommand(p *worldcreater.Player, words []string, world *World) (response
 		response = chatManage(p, words, world)
 	case "STATUS":
 		response = showStatus(p)
+	case "TALK":
+		response = Talk(p, words, world)
 	}
 	return
 }

@@ -315,7 +315,7 @@ func showStatus(p *worldcreater.Player) string {
 		SpecialAttack: p.SpecialAttack,
 		Luck:          p.Luck,
 		CurrentQuest: func() string {
-			if p.CurrentQuest != nil && p.CurrentQuest.Quest != nil{
+			if p.CurrentQuest != nil && p.CurrentQuest.Quest != nil {
 				return p.CurrentQuest.Quest.Description
 			}
 			return "No active quest"
@@ -326,10 +326,10 @@ func showStatus(p *worldcreater.Player) string {
 }
 
 func Talk(p *worldcreater.Player, words []string, world *World) string {
-	for locName, value := range world.w.World.Locations{
-		if locName == p.Location{
-			for npc, npcValue := range value.Npcs{
-				if npc == words[1]{
+	for locName, value := range world.w.World.Locations {
+		if locName == p.Location {
+			for npc, npcValue := range value.Npcs {
+				if npc == words[1] {
 					return strings.Join(npcValue.Dialogue, ",")
 				}
 			}
@@ -337,4 +337,29 @@ func Talk(p *worldcreater.Player, words []string, world *World) string {
 		}
 	}
 	return Errors["NPC_NOT_FOUND"]
+}
+
+func questLists(world *World) string {
+	type QuestInfo struct {
+		QuestID  string `json:"quest_id"`
+		Status   string `json:"status"`
+		//Progress string `json:"progress"`
+	}
+	var filteredQuests []QuestInfo
+
+	for _, val := range world.w.Quests {
+		if val.Status == "active" || val.Status == "completed" {
+			data := QuestInfo{
+				QuestID: val.QuestID,
+				Status:  string(val.Status),
+			}
+			filteredQuests = append(filteredQuests, data)
+		}
+	}
+
+	if len(filteredQuests) == 0 {
+		return "No active or completed quests"
+	}
+	result, _ := json.MarshalIndent(filteredQuests, "", "    ")
+	return "OK " + string(result)
 }

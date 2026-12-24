@@ -33,6 +33,7 @@ var Errors = map[string]string{
 	"INVALID_CHAT_SCOPE":    "ERR 501 INVALID_CHAT_SCOPE",
 	"CONNECTION_FAILED":     "ERR 900 CONNECTION_FAILED",
 	"SEND_FAILED":           "ERR 901 SEND_FAILED",
+	"ACTIVE_QUEST":           "ERR 902 PLAYER HAS ACTIVE QUEST",
 }
 
 func connect(p *worldcreater.Player, words []string, world *World) string {
@@ -315,8 +316,8 @@ func showStatus(p *worldcreater.Player) string {
 		SpecialAttack: p.SpecialAttack,
 		Luck:          p.Luck,
 		CurrentQuest: func() string {
-			if p.CurrentQuest != nil && p.CurrentQuest.Quest != nil {
-				return p.CurrentQuest.Quest.Description
+			if p.CurrentQuest != nil{
+				return p.CurrentQuest.Description
 			}
 			return "No active quest"
 		}(),
@@ -343,7 +344,7 @@ func questLists(world *World) string {
 	type QuestInfo struct {
 		QuestID  string `json:"quest_id"`
 		Status   string `json:"status"`
-		//Progress string `json:"progress"`
+		Progress string `json:"progress"`
 	}
 	var filteredQuests []QuestInfo
 
@@ -352,6 +353,7 @@ func questLists(world *World) string {
 			data := QuestInfo{
 				QuestID: val.QuestID,
 				Status:  string(val.Status),
+				Progress: fmt.Sprintf("%d/%d", val.Progress, val.Required),
 			}
 			filteredQuests = append(filteredQuests, data)
 		}
@@ -362,4 +364,41 @@ func questLists(world *World) string {
 	}
 	result, _ := json.MarshalIndent(filteredQuests, "", "    ")
 	return "OK " + string(result)
+}
+
+func getQuest(p *worldcreater.Player, words []string, world *World) string {
+	type Quest struct {
+		QuestID     string   `json:"quest_id"`
+		Description string   `json:"description"`
+		Reward      []string `json:"reward"`
+		Status      string   `json:"status"`
+	}
+	if p.CurrentQuest != nil{
+		return Errors["ACTIVE_QUEST"]
+	}
+	for locName, locStruct := range world.w.World.Locations{
+		if locName == p.Location{
+			for npcName, npcStruct := range locStruct.Npcs{
+				if npcName == words[1]{
+					for _, aviQuest := range npcStruct.Quests{
+						if aviQuest.Status == "available"{
+							data := Quest{
+								QuestID: aviQuest.QuestID,
+								Description: aviQuest.Description,
+								Reward: aviQuest.Reward,
+								Status: string(aviQuest.Status),
+							}
+							p.CurrentQuest = aviQuest
+							aviQuest.Status = "active"
+							result, _ := json.MarshalIndent(data, "", "    ")
+							return "OK " + string(result)
+						}
+					}
+					return Errors["NO_QUEST_AVAILABLE"]
+				}
+			}
+			return Errors["NPC_NOT_FOUND"]
+		}
+	}
+	return "UNDEFIND ERROR"
 }

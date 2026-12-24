@@ -78,6 +78,8 @@ func execCommand(p *worldcreater.Player, words []string, world *World) (response
 		response = Talk(p, words, world)
 	case "QUESTS":
 		response = questLists(world)
+	case "QUEST":
+		response = getQuest(p, words, world)
 	}
 	return
 }
@@ -104,8 +106,6 @@ func ReceiveMsg(r MsgReceiver) (response Msg, err error) {
 func handleConnection(con net.Conn, counter *clientCount, world *World) {
 	var p worldcreater.Player
 	var msg Msg
-
-	p.CurrentQuest = &worldcreater.QuestProgress{}
 
 	defer func() {
 		counter.m.Lock()

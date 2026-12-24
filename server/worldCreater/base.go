@@ -46,11 +46,6 @@ type Effect struct {
 	Duration int
 }
 
-type QuestProgress struct {
-	Quest    *Quest
-	Progress int
-}
-
 type Player struct {
 	Con           net.Conn
 	Name          string
@@ -63,7 +58,7 @@ type Player struct {
 	BaseAttack    int
 	SpecialAttack int
 	Luck          int
-	CurrentQuest  *QuestProgress
+	CurrentQuest  *Quest
 	Inventory     []*Item
 }
 
@@ -90,13 +85,14 @@ type Config struct {
 }
 
 type Quest struct {
-    QuestID     string      `yaml:"quest_id"`
-    Status      QuestStatus `yaml:"status"`
-    Qtype       QuestType   `yaml:"qtype"`
-    Description string      `yaml:"description"`
-    Target      string      `yaml:"target"`
-    Required    int         `yaml:"required"`
-    Reward      []string    `yaml:"reward"`
+	QuestID     string      `yaml:"quest_id"`
+	Status      QuestStatus `yaml:"status"`
+	Qtype       QuestType   `yaml:"qtype"`
+	Description string      `yaml:"description"`
+	Target      string      `yaml:"target"`
+	Required    int         `yaml:"required"`
+	Reward      []string    `yaml:"reward"`
+	Progress    int         `yaml:"-"`
 }
 
 type WorldConfig struct {

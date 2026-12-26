@@ -1,234 +1,451 @@
 
+# Give each new player these starting stats.
 pschema:
+  # Set the starting health points.
   hp: 100
+  # Store the strength of the basic attack.
   baseAttack: 12
+  # Store the strength of the special attack.
   specialAttack: 20
+  # Set the starting luck stat.
   luck: 5
 
+# Define the rooms that all players share.
 world:
+  # Use the keys below as room IDs in the Go map.
   locations:
+    # Place each player in this room after CONNECT.
     start:
+      # Set the name displayed to the player.
       name: "Eldoria Village"
+      # Describe the room when a player looks around.
       description: "A peaceful village surrounded by forests. Its residents have begun to fear the creatures gathering nearby."
+      # Map directions to room IDs so MOVE can find each exit.
       exits:
+        # Move north from this room to "dark_forest".
         north: "dark_forest"
+        # Move east from this room to "blacksmith".
         east: "blacksmith"
+        # Move west from this room to "tavern".
         west: "tavern"
+      # Look up each character by its key in this room.
       npcs:
+        # Use "village_guard" as the character ID in this room.
         village_guard:
+          # Set the name displayed to the player.
           name: "Captain Roland"
+          # Set the role of this character.
           kind: "quest_giver"
+          # Describe this character to the player.
           description: "An experienced guard responsible for protecting the village."
+          # List the lines that TALK can return, in order.
           dialogue:
+            # Add a line to this character's dialogue.
             - "The forest has become dangerous lately."
+            # Add a line to this character's dialogue.
             - "We need someone brave enough to help us."
+          # Store this character's combat values.
           stats:
+            # Set the starting health points.
             hp: 80
+            # Set the damage value for this enemy or character.
             damage: 12
+          # Attach the following quests to this character.
           quests:
+            # Give this quest a unique ID for the shared quest map.
             - quest_id: "quest_001"
+              # Set the initial state before a player accepts the quest.
               status: "available"
+              # Choose the type of objective the player must meet.
               qtype: "defeat"
+              # Explain the goal that the player must reach.
               description: "Defeat 3 wolves in the Dark Forest."
+              # Identify the enemy named by this objective.
               target: "forest_wolf"
+              # Set the number of targets required to finish this objective.
               required: 3
+              # List the item IDs planned as rewards for completing this quest.
               reward:
+                # Include "health_potion" in the reward list.
                 - "health_potion"
+                # Include "gold_coin" in the reward list.
                 - "gold_coin"
 
+    # Define the room with ID "dark_forest".
     dark_forest:
+      # Set the name displayed to the player.
       name: "Dark Forest"
+      # Describe the room when a player looks around.
       description: "A dangerous forest filled with wild creatures and mysterious sounds."
+      # Map directions to room IDs so MOVE can find each exit.
       exits:
+        # Move south from this room to "start".
         south: "start"
+        # Move east from this room to "abandoned_cave".
         east: "abandoned_cave"
+      # Look up each character by its key in this room.
       npcs:
+        # Use "forest_wolf" as the character ID in this room.
         forest_wolf:
+          # Set the name displayed to the player.
           name: "Wild Wolf"
+          # Set the role of this character.
           kind: "enemy"
+          # Describe this character to the player.
           description: "A hostile wolf hunting anything that enters its territory."
+          # List the lines that TALK can return, in order.
           dialogue:
+            # Add a line to this character's dialogue.
             - "The wolf growls aggressively."
+          # Store this character's combat values.
           stats:
+            # Set the starting health points.
             hp: 35
+            # Set the damage value for this enemy or character.
             damage: 10
+        # Use "forest_goblin" as the character ID in this room.
         forest_goblin:
+          # Set the name displayed to the player.
           name: "Forest Goblin"
+          # Set the role of this character.
           kind: "enemy"
+          # Describe this character to the player.
           description: "A small but dangerous creature carrying a rusty weapon."
+          # List the lines that TALK can return, in order.
           dialogue:
+            # Add a line to this character's dialogue.
             - "The goblin prepares to attack!"
+          # Store this character's combat values.
           stats:
+            # Set the starting health points.
             hp: 50
+            # Set the damage value for this enemy or character.
             damage: 15
+      # List the item IDs on this room's floor at startup.
       items:
+        # Put one "herb" on the floor when the server starts.
         - "herb"
 
+    # Define the room with ID "abandoned_cave".
     abandoned_cave:
+      # Set the name displayed to the player.
       name: "Abandoned Cave"
+      # Describe the room when a player looks around.
       description: "An old cave that once belonged to miners. Strange creatures now occupy it."
+      # Map directions to room IDs so MOVE can find each exit.
       exits:
+        # Move west from this room to "dark_forest".
         west: "dark_forest"
+        # Move north from this room to "ancient_chamber".
         north: "ancient_chamber"
+      # Look up each character by its key in this room.
       npcs:
+        # Use "cave_troll" as the character ID in this room.
         cave_troll:
+          # Set the name displayed to the player.
           name: "Cave Troll"
+          # Set the role of this character.
           kind: "enemy"
+          # Describe this character to the player.
           description: "A massive creature guarding the cave entrance."
+          # List the lines that TALK can return, in order.
           dialogue:
+            # Add a line to this character's dialogue.
             - "The troll roars and blocks your path."
+          # Store this character's combat values.
           stats:
+            # Set the starting health points.
             hp: 120
+            # Set the damage value for this enemy or character.
             damage: 25
+      # List the item IDs on this room's floor at startup.
       items:
+        # Put one "iron_ore" on the floor when the server starts.
         - "iron_ore"
+        # Put one "rare_crystal" on the floor when the server starts.
         - "rare_crystal"
 
+    # Define the room with ID "ancient_chamber".
     ancient_chamber:
+      # Set the name displayed to the player.
       name: "Ancient Chamber"
+      # Describe the room when a player looks around.
       description: "A forgotten chamber containing an ancient treasure."
+      # Map directions to room IDs so MOVE can find each exit.
       exits:
+        # Move south from this room to "abandoned_cave".
         south: "abandoned_cave"
+      # Look up each character by its key in this room.
       npcs:
+        # Use "ancient_guardian" as the character ID in this room.
         ancient_guardian:
+          # Set the name displayed to the player.
           name: "Ancient Guardian"
+          # Set the role of this character.
           kind: "enemy"
+          # Describe this character to the player.
           description: "A powerful guardian protecting the ancient treasure."
+          # List the lines that TALK can return, in order.
           dialogue:
+            # Add a line to this character's dialogue.
             - "You are not worthy of this treasure."
+          # Store this character's combat values.
           stats:
+            # Set the starting health points.
             hp: 200
+            # Set the damage value for this enemy or character.
             damage: 35
+      # List the item IDs on this room's floor at startup.
       items:
+        # Put one "ancient_sword" on the floor when the server starts.
         - "ancient_sword"
 
+    # Define the room with ID "tavern".
     tavern:
+      # Set the name displayed to the player.
       name: "The Golden Dragon Tavern"
+      # Describe the room when a player looks around.
       description: "A busy tavern where adventurers gather to share stories."
+      # Map directions to room IDs so MOVE can find each exit.
       exits:
+        # Move east from this room to "start".
         east: "start"
+      # Look up each character by its key in this room.
       npcs:
+        # Use "old_merchant" as the character ID in this room.
         old_merchant:
+          # Set the name displayed to the player.
           name: "Marcus"
+          # Set the role of this character.
           kind: "dialogue"
+          # Describe this character to the player.
           description: "An old traveler who knows many stories about the kingdom."
+          # List the lines that TALK can return, in order.
           dialogue:
+            # Add a line to this character's dialogue.
             - "I have traveled across many kingdoms."
+            # Add a line to this character's dialogue.
             - "They say an ancient treasure lies beyond the forest."
+            # Add a line to this character's dialogue.
             - "Be careful. Not everything in this world is what it seems."
 
+    # Define the room with ID "blacksmith".
     blacksmith:
+      # Set the name displayed to the player.
       name: "Iron Hammer Blacksmith"
+      # Describe the room when a player looks around.
       description: "A workshop filled with weapons, armor, and tools."
+      # Map directions to room IDs so MOVE can find each exit.
       exits:
+        # Move west from this room to "start".
         west: "start"
+      # Look up each character by its key in this room.
       npcs:
+        # Use "blacksmith" as the character ID in this room.
         blacksmith:
+          # Set the name displayed to the player.
           name: "Gareth"
+          # Set the role of this character.
           kind: "dialogue"
+          # Describe this character to the player.
           description: "A skilled blacksmith who can craft powerful equipment."
+          # List the lines that TALK can return, in order.
           dialogue:
+            # Add a line to this character's dialogue.
             - "Welcome, adventurer."
+            # Add a line to this character's dialogue.
             - "Bring me rare materials and I might craft something useful."
 
+# Define each item once. The key below becomes item.ID in Go.
 items:
+  # Use "health_potion" as the key for this item in config.Items.
   health_potion:
+    # Set the name displayed to the player.
     name: "Health Potion"
+    # Explain what this item is for.
     description: "A magical potion that restores 30 HP."
+    # Allow TAKE to move this item into a player's bag.
     obtainable: true
+    # Mark whether this item improves an ability.
     enhancer: false
+    # Store the item's tier in the shared definition.
     rank: 1
+    # List the effects defined for this item.
     effects:
+      # Choose the effect that this item describes.
       - type: "heal"
+        # Set the size of the effect.
         value: 30
+        # Store how long the effect lasts. Zero describes an immediate effect.
         duration: 0
 
+  # Use "greater_health_potion" as the key for this item in config.Items.
   greater_health_potion:
+    # Set the name displayed to the player.
     name: "Greater Health Potion"
+    # Explain what this item is for.
     description: "A powerful potion that restores 60 HP."
+    # Allow TAKE to move this item into a player's bag.
     obtainable: true
+    # Mark whether this item improves an ability.
     enhancer: false
+    # Store the item's tier in the shared definition.
     rank: 2
+    # List the effects defined for this item.
     effects:
+      # Choose the effect that this item describes.
       - type: "heal"
+        # Set the size of the effect.
         value: 60
+        # Store how long the effect lasts. Zero describes an immediate effect.
         duration: 0
 
+  # Use "iron_sword" as the key for this item in config.Items.
   iron_sword:
+    # Set the name displayed to the player.
     name: "Iron Sword"
+    # Explain what this item is for.
     description: "A reliable sword that increases your attack power."
+    # Allow TAKE to move this item into a player's bag.
     obtainable: true
+    # Mark whether this item improves an ability.
     enhancer: true
+    # Store the item's tier in the shared definition.
     rank: 1
+    # List the effects defined for this item.
     effects:
+      # Choose the effect that this item describes.
       - type: "attack_boost"
+        # Set the size of the effect.
         value: 15
+        # Set how many turns this effect is meant to last.
         duration: 3
 
+  # Use "ancient_sword" as the key for this item in config.Items.
   ancient_sword:
+    # Set the name displayed to the player.
     name: "Ancient Sword"
+    # Explain what this item is for.
     description: "A legendary sword containing ancient power."
+    # Allow TAKE to move this item into a player's bag.
     obtainable: true
+    # Mark whether this item improves an ability.
     enhancer: true
+    # Store the item's tier in the shared definition.
     rank: 5
+    # List the effects defined for this item.
     effects:
+      # Choose the effect that this item describes.
       - type: "attack_boost"
+        # Set the size of the effect.
         value: 40
+        # Set how many turns this effect is meant to last.
         duration: 5
 
+  # Use "wooden_shield" as the key for this item in config.Items.
   wooden_shield:
+    # Set the name displayed to the player.
     name: "Wooden Shield"
+    # Explain what this item is for.
     description: "Blocks the next incoming enemy attack completely."
+    # Allow TAKE to move this item into a player's bag.
     obtainable: true
+    # Mark whether this item improves an ability.
     enhancer: true
+    # Store the item's tier in the shared definition.
     rank: 1
+    # List the effects defined for this item.
     effects:
+      # Choose the effect that this item describes.
       - type: "full_defense"
+        # Set the size of the effect.
         value: 100
+        # Set how many turns this effect is meant to last.
         duration: 1
 
+  # Use "stamina_elixir" as the key for this item in config.Items.
   stamina_elixir:
+    # Set the name displayed to the player.
     name: "Stamina Elixir"
+    # Explain what this item is for.
     description: "Temporarily increases your stamina by 50 percent."
+    # Allow TAKE to move this item into a player's bag.
     obtainable: true
+    # Mark whether this item improves an ability.
     enhancer: false
+    # Store the item's tier in the shared definition.
     rank: 2
+    # List the effects defined for this item.
     effects:
+      # Choose the effect that this item describes.
       - type: "stamina_boost"
+        # Set the size of the effect.
         value: 50
+        # Set how many turns this effect is meant to last.
         duration: 3
 
+  # Use "herb" as the key for this item in config.Items.
   herb:
+    # Set the name displayed to the player.
     name: "Healing Herb"
+    # Explain what this item is for.
     description: "A common medicinal plant found in forests."
+    # Allow TAKE to move this item into a player's bag.
     obtainable: true
+    # Mark whether this item improves an ability.
     enhancer: false
+    # Store the item's tier in the shared definition.
     rank: 1
+    # List the effects defined for this item.
     effects:
+      # Choose the effect that this item describes.
       - type: "heal"
+        # Set the size of the effect.
         value: 10
+        # Store how long the effect lasts. Zero describes an immediate effect.
         duration: 0
 
+  # Use "iron_ore" as the key for this item in config.Items.
   iron_ore:
+    # Set the name displayed to the player.
     name: "Iron Ore"
+    # Explain what this item is for.
     description: "A piece of iron ore that can be used by blacksmiths."
+    # Allow TAKE to move this item into a player's bag.
     obtainable: true
+    # Mark whether this item improves an ability.
     enhancer: false
+    # Store the item's tier in the shared definition.
     rank: 1
+    # Start with an empty list of effects for this item.
     effects: []
 
+  # Use "rare_crystal" as the key for this item in config.Items.
   rare_crystal:
+    # Set the name displayed to the player.
     name: "Rare Crystal"
+    # Explain what this item is for.
     description: "A mysterious crystal containing magical energy."
+    # Allow TAKE to move this item into a player's bag.
     obtainable: true
+    # Mark whether this item improves an ability.
     enhancer: false
+    # Store the item's tier in the shared definition.
     rank: 3
+    # Start with an empty list of effects for this item.
     effects: []
 
+  # Use "gold_coin" as the key for this item in config.Items.
   gold_coin:
+    # Set the name displayed to the player.
     name: "Gold Coin"
+    # Explain what this item is for.
     description: "Currency used throughout the kingdom."
+    # Allow TAKE to move this item into a player's bag.
     obtainable: true
+    # Mark whether this item improves an ability.
     enhancer: false
+    # Store the item's tier in the shared definition.
     rank: 1
+    # Start with an empty list of effects for this item.
     effects: []

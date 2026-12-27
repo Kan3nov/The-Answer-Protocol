@@ -14,7 +14,6 @@ func split(str string) []string {
 	words := strings.Fields(str)
 	return words
 }
-
 func isFightCmd(words []string) FightCommand {
 	undefined := FightCommand{
 		TYPE: "UNDEFINEDCMD",

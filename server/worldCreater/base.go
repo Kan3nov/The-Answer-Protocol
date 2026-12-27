@@ -9,7 +9,6 @@ import (
 	"net"
 	// Access files and process functions
 	"os"
-
 	// Decode the YAML file into Go structs
 	"go.yaml.in/yaml/v4"
 )
@@ -136,7 +135,6 @@ type Config struct {
 	Pschema PlayerSchema `yaml:"pschema"`
 	// Find an item by ID. The key herb points to the item named Healing Herb
 	Items map[string]*Item `yaml:"items"`
-
 	// Look up connected players by name. The dash skips this map during YAML loading
 	Players map[string]*Player `yaml:"-"`
 	// Store groups created during this server session
@@ -242,16 +240,13 @@ func LoadConfig(path string) (*Config, error) {
 		// Return the file error without a config
 		return nil, err
 	}
-
 	// Reserve the Go value the YAML decoder will fill
 	var config Config
-
 	// Pass its address so the decoder can fill the struct
 	if err := yaml.Load(data, &config); err != nil {
 		// Stop if the YAML could not be decoded
 		return nil, err
 	}
-
 	// Read each key and its item pointer from the catalog.
 	for id, item := range config.Items {
 		// Check that the key points to a real item before assigning an ID.
@@ -268,26 +263,22 @@ func LoadConfig(path string) (*Config, error) {
 	config.Groups = make(map[string]*Group)
 	// Create an index for the quests found below
 	config.Quests = make(map[string]*Quest)
-
 	// Register all NPC quests
 	for _, location := range config.World.Locations {
 		// Visit every NPC in this room
 		for _, npc := range location.Npcs {
 			// Visit every quest offered by this NPC
 			for _, quest := range npc.Quests {
-
 				// Check for a missing quest object
 				if quest == nil {
 					// Report the empty quest before reading its fields
 					return nil, fmt.Errorf("nil quest found")
 				}
-
 				// Require a non-empty quest ID
 				if quest.QuestID == "" {
 					// Explain why this quest cannot be indexed
 					return nil, fmt.Errorf("quest ID cannot be empty")
 				}
-
 				// Test whether this ID already points to a quest
 				if _, exists := config.Quests[quest.QuestID]; exists {
 					// Reject the duplicate instead of replacing an existing quest
@@ -296,13 +287,11 @@ func LoadConfig(path string) (*Config, error) {
 						"duplicate quest ID: %s", quest.QuestID,
 					)
 				}
-
 				// Save the same quest pointer in the index. Changes are shared
 				config.Quests[quest.QuestID] = quest
 			}
 		}
 	}
-
 	// Return the address of the completed configuration and no error
 	return &config, nil
 }

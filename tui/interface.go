@@ -476,7 +476,6 @@ func (m model) cmdSearchUpdate(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// Resize the command list
 		m.list.SetSize(msg.Width, msg.Height)
 	}
-
 	// Keep the action returned by the UI component
 	var cmd tea.Cmd
 	// Forward other events to the list component

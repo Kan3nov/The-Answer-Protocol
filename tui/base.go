@@ -11,7 +11,6 @@ import (
 	"sync"
 	// Use timed events and deadlines
 	"time"
-
 	// Use tea as the short name for the terminal UI library
 	tea "charm.land/bubbletea/v2"
 	// Use the shared client connection and its send and receive functions
@@ -24,7 +23,6 @@ func heartbeat(conM *client.ConMutex, ctx context.Context, p *tea.Program) {
 	ticker := time.NewTicker(5 * time.Second)
 	// Stop future ticks when heartbeat returns
 	defer ticker.Stop()
-
 	// Keep waiting for the next event
 	for {
 		// Wait until either channel is ready
@@ -67,7 +65,6 @@ func InitiateCLI(port int) {
 	var wg sync.WaitGroup
 	// Count the two tasks we need to wait for, the heartbeat and the reader.
 	wg.Add(2)
-
 	// Start the heartbeat task while the main goroutine continues
 	go func() {
 		// Decrease the counter when this goroutine finishes

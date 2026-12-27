@@ -17,7 +17,6 @@ import (
 	"sync"
 	// Use timed events and deadlines
 	"time"
-
 	// Use the world types and the YAML loader
 	worldcreater "github.com/qa3boos/tap/server/worldcreater"
 )
@@ -191,7 +190,6 @@ func handleConnection(con net.Conn, slots <-chan struct{}, world *World) {
 	var p worldcreater.Player
 	// Keep the latest message read from this player
 	var msg Msg
-
 	// Free this connection's slot on every exit, even on a timeout.
 	defer func() {
 		// Close this player's connection
@@ -200,7 +198,6 @@ func handleConnection(con net.Conn, slots <-chan struct{}, world *World) {
 		<-slots
 		// The parentheses complete the call that defer schedules for cleanup.
 	}()
-
 	// Keep the connection on the player so chat can reach this client
 	p.Con = con
 	// Create one buffered reader and reuse it for the whole session
@@ -282,12 +279,10 @@ func StartServer(port int, clientCap int, config *worldcreater.Config) (err erro
 	}
 	// Create the shared world wrapper once before accepting players
 	world := World{config, sync.Mutex{}}
-
 	// Close the listener when StartServer returns
 	defer listener.Close()
 	// Tell the operator the server is ready
 	fmt.Println("Server is up and running...")
-
 	// Keep looking for new clients
 	for {
 		// Reserve a slot before Accept. When full, this goroutine sleeps until a handler releases one.

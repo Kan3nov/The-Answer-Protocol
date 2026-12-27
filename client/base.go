@@ -15,7 +15,6 @@ import (
 	"strings"
 	// Coordinate goroutines that share data
 	"sync"
-
 	// Reuse the server's Msg type for the two fields on the wire
 	"github.com/qa3boos/tap/server"
 )

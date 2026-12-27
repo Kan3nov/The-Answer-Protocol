@@ -4,7 +4,9 @@ package server
 // Load the packages used by this file
 import (
 	// Convert between Go values and JSON bytes
+	"bufio"
 	"encoding/json"
+
 	// Format text and write it to a terminal or connection
 	"fmt"
 	// Read the keys of a map
@@ -74,7 +76,6 @@ func connect(p *worldcreater.Player, words []string, world *World) string {
 	world.mutex.Lock()
 	// Release the lock when the function returns, even on errors.
 	defer world.mutex.Unlock()
-
 	// Expect CONNECT followed by one name
 	if len(words) != 2 {
 		// Tell the caller the arguments are invalid
@@ -110,7 +111,6 @@ func connect(p *worldcreater.Player, words []string, world *World) string {
 	p.Hp = world.w.Pschema.Hp
 	// Copy the starting luck value
 	p.Luck = world.w.Pschema.Luck
-
 	// Tell handleConnection that registration worked
 	return "OK connected"
 }
@@ -122,18 +122,15 @@ func quit(p *worldcreater.Player, words []string, world *World) string {
 		// Tell the caller the arguments are invalid
 		return Errors["INVALID_ARGS"]
 	}
-
 	// Lock while changing the room and the player map together
 	world.mutex.Lock()
 	// Release the lock when the function returns, even on errors.
 	defer world.mutex.Unlock()
-
 	// Ignore a repeated QUIT or a late disconnect from an older session with this name.
 	if !p.Is_connected || world.w.Players[p.Name] != p {
 		// Send the goodbye reply for this connection.
 		return "OK bye"
 	}
-
 	// Fetch the room the player is leaving
 	location := world.w.World.Locations[p.Location]
 	// Pass the address of this room so the helper can change its item list.
@@ -145,7 +142,6 @@ func quit(p *worldcreater.Player, words []string, world *World) string {
 	})
 	// Save both changes in the map, the dropped items and the updated player list.
 	world.w.World.Locations[p.Location] = location
-
 	// Remove the player from their group while we still hold the world lock.
 	leaveGroupLocked(p, world)
 	// Mark the session as disconnected so cleanup cannot run twice.
@@ -659,7 +655,6 @@ func questLists(world *World) string {
 	}
 	// Start with an empty result slice
 	var filteredQuests []QuestInfo
-
 	// Read each quest in the shared index
 	for _, val := range world.w.Quests {
 		// Keep only active and completed quests
@@ -677,7 +672,6 @@ func questLists(world *World) string {
 			filteredQuests = append(filteredQuests, data)
 		}
 	}
-
 	// Check whether the filter found any quests
 	if len(filteredQuests) == 0 {
 		// Return plain text for an empty list in this version
@@ -765,19 +759,16 @@ func inventory(p *worldcreater.Player, words []string, world *World) string {
 	world.mutex.Lock()
 	// Unlock when the function returns
 	defer world.mutex.Unlock()
-
 	// Check if the player is connected
 	if !p.Is_connected {
 		// Stop here and send error 203 if the player has not connected.
 		return Errors["USER_NOT_CONNECTED"]
 	}
-
 	// Check if the command has extra arguments
 	if len(words) > 1 {
 		// Stop here and send error 102 for a command like INVENTORY herb.
 		return Errors["INVALID_ARGS"]
 	}
-
 	// Start with an empty list so a player carrying nothing gets [] instead of null.
 	itemIDs := []string{}
 	// Loop through the pointers in the player's bag. We only need the item, so skip the index.
@@ -788,7 +779,6 @@ func inventory(p *worldcreater.Player, words []string, world *World) string {
 			itemIDs = append(itemIDs, item.ID)
 		}
 	}
-
 	// Convert the list of IDs into JSON bytes. A slice of strings is safe to encode.
 	// For one herb the bytes are [91 34 104 101 114 98 34 93], which spell ["herb"].
 	data, _ := json.Marshal(itemIDs)
@@ -803,26 +793,22 @@ func take(p *worldcreater.Player, words []string, world *World) string {
 	world.mutex.Lock()
 	// Unlock on every return, including errors.
 	defer world.mutex.Unlock()
-
 	// Check that the player is connected.
 	if !p.Is_connected {
 		// Ask the player to run CONNECT first.
 		return Errors["USER_NOT_CONNECTED"]
 	}
-
 	// Expect TAKE and exactly one item ID.
 	if len(words) != 2 {
 		// Report missing or extra arguments.
 		return Errors["INVALID_ARGS"]
 	}
-
 	// Read the requested ID, for example "herb".
 	itemID := words[1]
 	// Find the player's current room ID.
 	roomID := p.Location
 	// Get the room from the map.
 	room := world.w.World.Locations[roomID]
-
 	// Start with no matching position.
 	itemIndex := -1
 	// Search the IDs on the floor.
@@ -835,13 +821,11 @@ func take(p *worldcreater.Player, words []string, world *World) string {
 			break
 		}
 	}
-
 	// Reject the request if the item is not in this room.
 	if itemIndex == -1 {
 		// Report that the requested item is unavailable.
 		return Errors["ITEM_NOT_FOUND"]
 	}
-
 	// Look up the item pointer in the global map.
 	item, exists := world.w.Items[itemID]
 	// Check the pointer before reading its fields.
@@ -849,20 +833,17 @@ func take(p *worldcreater.Player, words []string, world *World) string {
 		// Report that the requested item is unavailable.
 		return Errors["ITEM_NOT_FOUND"]
 	}
-
 	// Check that the player may take this item.
 	if !item.Obtainable {
 		// Report that the requested item is unavailable.
 		return Errors["ITEM_NOT_FOUND"]
 	}
-
 	// Add the pointer to the player's inventory.
 	p.Inventory = append(p.Inventory, item)
 	// Remove exactly one ID from the floor.
 	room.Items = slices.Delete(room.Items, itemIndex, itemIndex+1)
 	// Save the updated room in the map.
 	world.w.World.Locations[roomID] = room
-
 	// Return the ID of the item that was picked up.
 	return "OK taken=" + itemID
 }
@@ -871,61 +852,47 @@ func take(p *worldcreater.Player, words []string, world *World) string {
 func drop(p *worldcreater.Player, words []string, world *World) string {
 	// Lock the shared world.
 	world.mutex.Lock()
-
 	// Unlock on every return, including errors.
 	defer world.mutex.Unlock()
-
 	// Check if the player is connected.
 	if !p.Is_connected {
 		// Ask the player to run CONNECT first.
 		return Errors["USER_NOT_CONNECTED"]
 	}
-
 	// Expect DROP and exactly one item ID.
 	if len(words) != 2 {
 		// Report missing or extra arguments.
 		return Errors["INVALID_ARGS"]
 	}
-
 	// Get the requested item ID.
 	itemID := words[1]
-
 	// Get the player's current location ID.
 	roomID := p.Location
-
 	// Get the current room from the world.
 	room := world.w.World.Locations[roomID]
-
 	// Start with no matching position.
 	itemIndex := -1
-
 	// Search the player's inventory.
 	for index, item := range p.Inventory {
 		// Check the pointer before reading the item ID.
 		if item != nil && item.ID == itemID {
 			// Save the position of the first match.
 			itemIndex = index
-
 			// Stop searching.
 			break
 		}
 	}
-
 	// Return an error if the player does not have this item.
 	if itemIndex == -1 {
 		// Tell the player that the requested item is missing from the bag.
 		return Errors["ITEM_NOT_IN_INVENTORY"]
 	}
-
 	// Add the item ID to the current room.
 	room.Items = append(room.Items, itemID)
-
 	// Remove the item pointer from the player's inventory.
 	p.Inventory = slices.Delete(p.Inventory, itemIndex, itemIndex+1)
-
 	// Save the updated room back into the map.
 	world.w.World.Locations[roomID] = room
-
 	// Return the ID of the dropped item.
 	return "OK dropped=" + itemID
 }
@@ -941,66 +908,61 @@ func dropAllItems(p *worldcreater.Player, room *worldcreater.Location) {
 			room.Items = append(room.Items, item.ID)
 		}
 	}
-
 	// Clear the player's inventory.
 	p.Inventory = nil
 }
-
-// func fight(p *worldcreater.Player, words []string, world *World) string {
-// 	var npc *worldcreater.NPC
-// 	for locName, locStruct := range world.w.World.Locations{
-// 		if locName == p.Location{
-// 			for npcName, npcStruct := range locStruct.Npcs{
-// 				if npcName == words[1] {
-// 					npc = npcStruct
-// 				}
-// 			}
-// 		}
-// 	}
-// 	if npc == nil {
-// 		return Errors["NPC_NOT_FOUND"]
-// 	}
-// 	npcSchema := struct{
-// 		HP int
-// 		Damage int
-// 	}{
-// 		HP: npc.Stats.HP,
-// 		Damage: npc.Stats.Damage,
-// 	}
-// 	playerSchema := struct {
-// 		HP int
-// 		LUCK int
-// 		BASEATTACK int
-// 		SPEACIALATTAK int
-// 	}{
-// 		HP: p.Hp,
-// 		LUCK: p.Luck,
-// 		BASEATTACK: p.BaseAttack,
-// 		SPEACIALATTAK: p.SpecialAttack,
-// 	}
-
-// 	msgReceiver := MsgReceiver{bufio.NewReader(p.Con), p.Con}
-// 	for npcSchema.HP > 0 && playerSchema.HP > 0 {
-
-// 		msg, err := ReceiveMsg(msgReceiver)
-// 		if err != nil {
-// 			// handel error
-// 			// clean up
-// 		}
-// 		// receive a message and handel ping type message
-// 		// use isFightCmd to check the command type
-// 		// reject any other commands
-// 		// implement each command
-// 		// if flee:
-// 			// return "loss"
-// 		if npcSchema.HP == 0{
-// 			return "win"
-// 		}else if playerSchema.HP == 0 {
-// 			return "loss"
-// 		}else if  npcSchema.HP == 0 && playerSchema.HP == 0 {
-// 			return "draw"
-// 		}
-// 	}
-
-// 	return ""
-// }
+func fight(p *worldcreater.Player, words []string, world *World) string {
+	var npc *worldcreater.NPC
+	for locName, locStruct := range world.w.World.Locations {
+		if locName == p.Location {
+			for npcName, npcStruct := range locStruct.Npcs {
+				if npcName == words[1] {
+					npc = npcStruct
+				}
+			}
+		}
+	}
+	if npc == nil {
+		return Errors["NPC_NOT_FOUND"]
+	}
+	npcSchema := struct {
+		HP     int
+		Damage int
+	}{
+		HP:     npc.Stats.HP,
+		Damage: npc.Stats.Damage,
+	}
+	playerSchema := struct {
+		HP            int
+		LUCK          int
+		BASEATTACK    int
+		SPEACIALATTAK int
+	}{
+		HP:            p.Hp,
+		LUCK:          p.Luck,
+		BASEATTACK:    p.BaseAttack,
+		SPEACIALATTAK: p.SpecialAttack,
+	}
+	msgReceiver := MsgReceiver{bufio.NewReader(p.Con), p.Con}
+	for npcSchema.HP > 0 && playerSchema.HP > 0 {
+		_, err := ReceiveMsg(msgReceiver)
+		if err != nil {
+			// handel error
+			// clean up
+		}
+		// receive a message and handel ping type message
+		// use isFightCmd to check the command type
+		// reject any other commands
+		// implement each command
+		// if flee:
+		// return "loss"
+		if npcSchema.HP == 0 {
+			return "win"
+		} else if playerSchema.HP == 0 {
+			return "loss"
+		} else if npcSchema.HP == 0 && playerSchema.HP == 0 {
+			return "draw"
+		}
+	}
+	return ""
+}

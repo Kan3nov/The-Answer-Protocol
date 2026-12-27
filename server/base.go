@@ -146,8 +146,8 @@ func execCommand(p *worldcreater.Player, words []string, world *World) (response
 	case "QUEST":
 		// Look for an available quest on the requested NPC
 		response = getQuest(p, words, world)
-	case "FIGHT":
-		response = fight(p, words, world)
+		// case "FIGHT":
+		// 	response = fight(p, words, world)
 	}
 	// Return the chosen reply. ATTACK still has no handler, so its reply is empty.
 	return

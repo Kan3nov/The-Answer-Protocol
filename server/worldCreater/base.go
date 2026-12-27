@@ -200,7 +200,7 @@ type Item struct {
 	// Indicate whether the item can be picked up
 	Obtainable bool `yaml:"obtainable"`
 	// Reserve a flag for ownership. It does not identify the owner
-	Owend bool
+	Owned bool
 	// List the effects this item can have
 	Effects []Effect
 	// Record whether the item is an enhancer

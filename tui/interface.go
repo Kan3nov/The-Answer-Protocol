@@ -1,28 +1,16 @@
-// Draw the terminal UI and handle keyboard and network messages
 package tui
 
-// Load the packages used by this file
 import (
-	// Trim, split or join text
 	"strings"
 
-	// Display the shortcut guide
 	"charm.land/bubbles/v2/help"
-	// Describe keys and the actions they trigger
 	"charm.land/bubbles/v2/key"
-	// Display a searchable list of commands
 	"charm.land/bubbles/v2/list"
-	// Read and edit the command line
 	"charm.land/bubbles/v2/textinput"
-	// Display a scrollable message log
 	"charm.land/bubbles/v2/viewport"
-	// Use tea as the short name for the terminal UI library
 	tea "charm.land/bubbletea/v2"
-	// Set terminal colors, borders and layout
 	"charm.land/lipgloss/v2"
-	// Use the shared client connection and its send and receive functions
 	"github.com/qa3boos/tap/client"
-	// Use server.Msg to recognize decoded replies and chat events
 	"github.com/qa3boos/tap/server"
 )
 

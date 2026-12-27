@@ -26,13 +26,14 @@ world:
           quests:
             - quest_id: "quest_001"
               status: "available"
-              qtype: "defeat"
-              description: "Defeat 3 wolves in the Dark Forest."
-              target: "forest_wolf"
-              required: 3
+              qtype: "collect"
+              description: "Get a herb to craft a medicine for the king."
+              target: "herb"
+              required: 1
               reward:
                 - "health_potion"
                 - "gold_coin"
+
     dark_forest:
       name: "Dark Forest"
       description: "A dangerous forest filled with wild creatures and mysterious sounds."

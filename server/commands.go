@@ -13,7 +13,7 @@ import (
 	"slices"
 	// Trim, split or join text
 	"strings"
-
+	"bufio"
 	// Use the world types and the YAML loader
 	worldcreater "github.com/qa3boos/tap/server/worldcreater"
 )
@@ -720,6 +720,7 @@ func getQuest(p *worldcreater.Player, words []string, world *World) string {
 				// Look up the quest giver named in the second word of QUEST.
 				if npcName == words[1] {
 					// Check the quests offered by this NPC
+					world.mutex.Lock()
 					for _, aviQuest := range npcStruct.Quests {
 						// Only accept a quest marked available
 						if aviQuest.Status == "available" {
@@ -738,12 +739,14 @@ func getQuest(p *worldcreater.Player, words []string, world *World) string {
 							p.CurrentQuest = aviQuest
 							// Change the shared quest to active. This affects other players too
 							aviQuest.Status = "active"
+							world.mutex.Unlock()
 							// Encode the earlier reply, which still says available
 							result, _ := json.MarshalIndent(data, "", "    ")
 							// Return the quest information to the handler
 							return "OK " + string(result)
 						}
 					}
+					world.mutex.Unlock()
 					// The NPC exists but no quest was available
 					return Errors["NO_QUEST_AVAILABLE"]
 				}
@@ -941,4 +944,64 @@ func dropAllItems(p *worldcreater.Player, room *worldcreater.Location) {
 
 	// Clear the player's inventory.
 	p.Inventory = nil
+}
+
+func fight(p *worldcreater.Player, words []string, world *World) string {
+	var npc *worldcreater.NPC
+	for locName, locStruct := range world.w.World.Locations{
+		if locName == p.Location{
+			for npcName, npcStruct := range locStruct.Npcs{
+				if npcName == words[1] {
+					npc = npcStruct
+				}
+			}
+		}
+	}
+	if npc == nil {
+		return Errors["NPC_NOT_FOUND"]
+	}
+	npcSchema := struct{
+		HP int
+		Damage int
+	}{
+		HP: npc.Stats.HP,
+		Damage: npc.Stats.Damage,
+	}
+	playerSchema := struct {
+		HP int
+		LUCK int
+		BASEATTACK int
+		SPEACIALATTAK int
+	}{
+		HP: p.Hp,
+		LUCK: p.Luck,
+		BASEATTACK: p.BaseAttack,
+		SPEACIALATTAK: p.SpecialAttack,
+	}
+
+
+	msgReceiver := MsgReceiver{bufio.NewReader(p.Con), p.Con}
+	for npcSchema.HP > 0 && playerSchema.HP > 0 {
+
+		msg, err := ReceiveMsg(msgReceiver)
+		if err != nil {
+			// handel error
+			// clean up
+		}
+		// receive a message and handel ping type message
+		// use isFightCmd to check the command type
+		// reject any other commands
+		// implement each command
+		// if flee:
+			// return "loss"
+		if npcSchema.HP == 0{
+			return "win"
+		}else if playerSchema.HP == 0 {
+			return "loss"
+		}else if  npcSchema.HP == 0 && playerSchema.HP == 0 {
+			return "draw"
+		}
+	}
+
+	return ""
 }

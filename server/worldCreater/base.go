@@ -180,7 +180,7 @@ type Location struct {
 	// Map a direction such as north to the destination room ID
 	Exits map[string]string `yaml:"exits"`
 	// Look up a character by its key in this room
-	Npcs map[string]NPC `yaml:"npcs"`
+	Npcs map[string]*NPC `yaml:"npcs"`
 	// Store the item IDs that TAKE and DROP move to and from the floor.
 	Items []string `yaml:"items"`
 	// Track the names of players currently in the room

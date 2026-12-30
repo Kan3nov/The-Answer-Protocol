@@ -316,10 +316,8 @@ func chatGlobal(p *worldcreater.Player, words []string, world *World) string {
 	players := world.W.Players
 	fmt.Println(slices.Collect(maps.Keys(players)))
 	for _, player := range players {
-		if p.Name != player.Name {
-			message := fmt.Sprintf("[GLOBAL] %s: %s", p.Name, strings.Join(words[2:], " "))
-			go sendMsg(player.Con, "event", message)
-		}
+		message := fmt.Sprintf("[GLOBAL] %s: %s", p.Name, strings.Join(words[2:], " "))
+		go sendMsg(player.Con, "event", message)
 	}
 	return "OK"
 }
@@ -485,7 +483,6 @@ func inventory(p *worldcreater.Player, words []string, world *World) string {
 
 func take(p *worldcreater.Player, words []string, world *World) string {
 	world.Mutex.Lock()
-	defer world.Mutex.Unlock()
 	if !p.Is_connected {
 		return Errors["USER_NOT_CONNECTED"]
 	}
@@ -503,6 +500,7 @@ func take(p *worldcreater.Player, words []string, world *World) string {
 	}
 	itemID := words[1]
 	roomID := p.Location
+	questID := p.CurrentQuest.QuestID
 	room := world.W.World.Locations[roomID]
 	itemIndex := -1
 	for index, currentID := range room.Items {
@@ -521,8 +519,9 @@ func take(p *worldcreater.Player, words []string, world *World) string {
 	p.Inventory = append(p.Inventory, item)
 	room.Items = slices.Delete(room.Items, itemIndex, itemIndex+1)
 	world.W.World.Locations[roomID] = room
+	world.Mutex.Unlock()
 	if CheckQuest(p, world, Action{Qtype: worldcreater.Collect, Name: itemID}){
-		s := fmt.Sprintf("CHAT GLOBAL %s completed %s quest successfully", p.Name, p.CurrentQuest.QuestID)
+		s := fmt.Sprintf("CHAT GLOBAL %s completed %s quest successfully", p.Name, questID)
 		chatGlobal(p, strings.Split(s, " "), world)
 	}
 	return "OK taken=" + itemID

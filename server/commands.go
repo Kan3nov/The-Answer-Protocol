@@ -480,6 +480,7 @@ func take(p *worldcreater.Player, words []string, world *World) string {
 	if p.CurrentQuest.Target == item.Name {
 		p.CurrentQuest.Progress++
 	}
+
 	return "OK taken=" + itemID
 }
 

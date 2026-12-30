@@ -112,10 +112,10 @@ type Location struct {
 type Item struct {
 	ID           string `yaml:"-"`
 	Name         string `yaml:"name"`
+	Bound        string `yaml:"bound"`
 	OrigLocation Location
 	Description  string `yaml:"description"`
-	Obtainable   bool   `yaml:"obtainable"`
-	Owned        bool
+	Usable       bool   `yaml:"usable"`
 	Effects      []Effect
 	Enhancer     bool
 	Rank         int

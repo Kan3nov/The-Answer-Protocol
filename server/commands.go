@@ -54,26 +54,26 @@ var Errors = map[string]string{
 }
 
 func connect(p *worldcreater.Player, words []string, world *World) string {
-	world.mutex.Lock()
-	defer world.mutex.Unlock()
+	world.Mutex.Lock()
+	defer world.Mutex.Unlock()
 	if len(words) != 2 {
 		return Errors["INVALID_ARGS"]
-	} else if _, exists := world.w.Players[words[1]]; exists {
+	} else if _, exists := world.W.Players[words[1]]; exists {
 		return Errors["NAME_IN_USE"]
 	} else if p.Name != "" {
 		return Errors["ALREADY_CONNECTED"]
 	}
 	p.Name = words[1]
 	p.Is_connected = true
-	location := world.w.World.Locations["start"]
+	location := world.W.World.Locations["start"]
 	location.Players = append(location.Players, p.Name)
-	world.w.World.Locations["start"] = location
-	world.w.Players[p.Name] = p
+	world.W.World.Locations["start"] = location
+	world.W.Players[p.Name] = p
 	p.Location = "start"
-	p.BaseAttack = world.w.Pschema.BaseAttack
-	p.SpecialAttack = world.w.Pschema.SpecialAttack
-	p.Hp = world.w.Pschema.Hp
-	p.Luck = world.w.Pschema.Luck
+	p.BaseAttack = world.W.Pschema.BaseAttack
+	p.SpecialAttack = world.W.Pschema.SpecialAttack
+	p.Hp = world.W.Pschema.Hp
+	p.Luck = world.W.Pschema.Luck
 	return "OK connected"
 }
 
@@ -81,25 +81,25 @@ func quit(p *worldcreater.Player, words []string, world *World) string {
 	if len(words) != 1 {
 		return Errors["INVALID_ARGS"]
 	}
-	world.mutex.Lock()
-	defer world.mutex.Unlock()
-	if !p.Is_connected || world.w.Players[p.Name] != p {
+	world.Mutex.Lock()
+	defer world.Mutex.Unlock()
+	if !p.Is_connected || world.W.Players[p.Name] != p {
 		return "OK bye"
 	}
-	location := world.w.World.Locations[p.Location]
+	location := world.W.World.Locations[p.Location]
 	dropAllItems(p, &location)
 	location.Players = slices.DeleteFunc(location.Players, func(name string) bool {
 		return name == p.Name
 	})
-	world.w.World.Locations[p.Location] = location
+	world.W.World.Locations[p.Location] = location
 	leaveGroupLocked(p, world)
 	p.Is_connected = false
-	delete(world.w.Players, p.Name)
+	delete(world.W.Players, p.Name)
 	return "OK bye"
 }
 
 func leaveGroupLocked(p *worldcreater.Player, world *World) {
-	group := world.w.Groups[p.Group]
+	group := world.W.Groups[p.Group]
 	if group == nil {
 		return
 	}
@@ -107,7 +107,7 @@ func leaveGroupLocked(p *worldcreater.Player, world *World) {
 		return name == p.Name
 	})
 	if len(group.Players) == 0 {
-		delete(world.w.Groups, group.Name)
+		delete(world.W.Groups, group.Name)
 	}
 	p.Group = ""
 }
@@ -116,26 +116,34 @@ func who(words []string, world *World) string {
 	if len(words) != 1 {
 		return Errors["INVALID_ARGS"]
 	}
-	world.mutex.Lock()
-	nPlayers := len(world.w.Players)
-	world.mutex.Unlock()
+	world.Mutex.Lock()
+	nPlayers := len(world.W.Players)
+	world.Mutex.Unlock()
 	return fmt.Sprintf("OK players=%d", nPlayers)
 }
 
 func look(p *worldcreater.Player, words []string, world *World) string {
-	world.mutex.Lock()
-	defer world.mutex.Unlock()
+	world.Mutex.Lock()
+	defer world.Mutex.Unlock()
 	if !p.Is_connected {
 		return Errors["USER_NOT_CONNECTED"]
 	} else if len(words) != 1 {
 		return Errors["102"]
 	}
-	location := world.w.World.Locations[p.Location]
+	location := world.W.World.Locations[p.Location]
+	var avItems []string
+	for _, item := range location.Items {
+		if world.W.Items[item].Bound == "" {
+			avItems = append(avItems, item)
+		} else if world.W.Items[item].Bound == p.CurrentQuest.QuestID {
+			avItems = append(avItems, item)
+		}
+	}
 	var new_loc abbrevLoc
 	new_loc.Name = location.Name
 	new_loc.Description = location.Description
 	new_loc.Exits = location.Exits
-	new_loc.Items = location.Items
+	new_loc.Items = avItems
 	new_loc.Players = location.Players
 	new_loc.Npcs = make(map[string]abbrevNPC)
 	for name, npc := range location.Npcs {
@@ -151,10 +159,10 @@ func look(p *worldcreater.Player, words []string, world *World) string {
 }
 
 func move(p *worldcreater.Player, words []string, world *World) string {
-	world.mutex.Lock()
-	defer world.mutex.Unlock()
+	world.Mutex.Lock()
+	defer world.Mutex.Unlock()
 	directions := []string{"north", "south", "east", "west"}
-	old_room := world.w.World.Locations[p.Location]
+	old_room := world.W.World.Locations[p.Location]
 	old_room_title := p.Location
 	if !p.Is_connected {
 		return Errors["USER_NOT_CONNECTED"]
@@ -166,13 +174,13 @@ func move(p *worldcreater.Player, words []string, world *World) string {
 		return Errors["NO_EXIT"]
 	} else {
 		new_room_title := old_room.Exits[strings.ToLower(dir)]
-		new_room := world.w.World.Locations[new_room_title]
+		new_room := world.W.World.Locations[new_room_title]
 		old_room.Players = slices.DeleteFunc(old_room.Players, func(name string) bool {
 			return name == p.Name
 		})
 		new_room.Players = append(new_room.Players, p.Name)
-		world.w.World.Locations[new_room_title] = new_room
-		world.w.World.Locations[old_room_title] = old_room
+		world.W.World.Locations[new_room_title] = new_room
+		world.W.World.Locations[old_room_title] = old_room
 		p.Location = new_room_title
 		return "OK room=" + new_room_title
 	}
@@ -199,35 +207,35 @@ func groupManage(p *worldcreater.Player, words []string, world *World) string {
 }
 
 func groupCreate(p *worldcreater.Player, words []string, world *World) string {
-	world.mutex.Lock()
-	defer world.mutex.Unlock()
+	world.Mutex.Lock()
+	defer world.Mutex.Unlock()
 	if len(words) != 3 {
 		return Errors["INVALID_ARGS"]
 	} else if p.Group != "" {
 		return Errors["ALREADY_IN_GROUP"]
-	} else if groupName := words[2]; slices.Contains(slices.Collect(maps.Keys(world.w.Groups)), groupName) {
+	} else if groupName := words[2]; slices.Contains(slices.Collect(maps.Keys(world.W.Groups)), groupName) {
 		return Errors["GROUP_NAME_IN_USE"]
 	} else {
 		group := worldcreater.Group{Name: groupName, Players: []string{p.Name}}
 		p.Group = groupName
-		world.w.Groups[groupName] = &group
+		world.W.Groups[groupName] = &group
 		return fmt.Sprintf("OK group=%s", groupName)
 	}
 }
 
 func groupJoin(p *worldcreater.Player, words []string, world *World) string {
-	world.mutex.Lock()
-	defer world.mutex.Unlock()
+	world.Mutex.Lock()
+	defer world.Mutex.Unlock()
 	if len(words) != 3 {
 		return Errors["INVALID_ARGS"]
 	} else if p.Group != "" {
 		return Errors["ALREADY_IN_GROUP"]
-	} else if groupName := words[2]; !slices.Contains(slices.Collect(maps.Keys(world.w.Groups)), groupName) {
+	} else if groupName := words[2]; !slices.Contains(slices.Collect(maps.Keys(world.W.Groups)), groupName) {
 		return Errors["GROUP_NOT_FOUND"]
 	} else if !slices.Contains(p.GroupInvites, groupName) {
 		return Errors["NOT_INVITED"]
 	} else {
-		group := world.w.Groups[groupName]
+		group := world.W.Groups[groupName]
 		group.Players = append(group.Players, p.Name)
 		p.Group = groupName
 		return fmt.Sprintf("OK group=%s", groupName)
@@ -235,35 +243,35 @@ func groupJoin(p *worldcreater.Player, words []string, world *World) string {
 }
 
 func groupInvite(p *worldcreater.Player, words []string, world *World) string {
-	world.mutex.Lock()
-	defer world.mutex.Unlock()
+	world.Mutex.Lock()
+	defer world.Mutex.Unlock()
 	if len(words) != 3 {
 		return Errors["INVALID_ARGS"]
 	} else if p.Group == "" {
 		return Errors["NOT_IN_GROUP"]
-	} else if playerName := words[2]; !slices.Contains(slices.Collect(maps.Keys(world.w.Players)), playerName) {
+	} else if playerName := words[2]; !slices.Contains(slices.Collect(maps.Keys(world.W.Players)), playerName) {
 		return Errors["PLAYER_NOT_FOUND"]
 	} else {
-		player := world.w.Players[playerName]
+		player := world.W.Players[playerName]
 		player.GroupInvites = append(player.GroupInvites, p.Group)
 		return "OK"
 	}
 }
 
 func groupLeave(p *worldcreater.Player, words []string, world *World) string {
-	world.mutex.Lock()
-	defer world.mutex.Unlock()
+	world.Mutex.Lock()
+	defer world.Mutex.Unlock()
 	if len(words) != 2 {
 		return Errors["INVALID_ARGS"]
 	} else if p.Group == "" {
 		return Errors["NOT_IN_GROUP"]
 	} else {
-		group := world.w.Groups[p.Group]
+		group := world.W.Groups[p.Group]
 		group.Players = slices.DeleteFunc(group.Players, func(name string) bool {
 			return name == p.Name
 		})
 		if len(group.Players) == 0 {
-			delete(world.w.Groups, group.Name)
+			delete(world.W.Groups, group.Name)
 		}
 		p.Group = ""
 		return "OK"
@@ -271,14 +279,14 @@ func groupLeave(p *worldcreater.Player, words []string, world *World) string {
 }
 
 func groupInfo(p *worldcreater.Player, words []string, world *World) string {
-	world.mutex.Lock()
-	defer world.mutex.Unlock()
+	world.Mutex.Lock()
+	defer world.Mutex.Unlock()
 	if len(words) != 2 {
 		return Errors["INVALID_ARGS"]
 	} else if p.Group == "" {
 		return Errors["NOT_IN_GROUP"]
 	} else {
-		group := world.w.Groups[p.Group]
+		group := world.W.Groups[p.Group]
 		info, _ := json.MarshalIndent(*group, "", "    ")
 		return string(info)
 	}
@@ -303,9 +311,9 @@ func chatManage(p *worldcreater.Player, words []string, world *World) string {
 }
 
 func chatGlobal(p *worldcreater.Player, words []string, world *World) string {
-	world.mutex.Lock()
-	defer world.mutex.Unlock()
-	players := world.w.Players
+	world.Mutex.Lock()
+	defer world.Mutex.Unlock()
+	players := world.W.Players
 	fmt.Println(slices.Collect(maps.Keys(players)))
 	for _, player := range players {
 		if p.Name != player.Name {
@@ -317,13 +325,13 @@ func chatGlobal(p *worldcreater.Player, words []string, world *World) string {
 }
 
 func chatGroup(p *worldcreater.Player, words []string, world *World) string {
-	world.mutex.Lock()
-	defer world.mutex.Unlock()
+	world.Mutex.Lock()
+	defer world.Mutex.Unlock()
 	if p.Group == "" {
 		return Errors["NOT_IN_GROUP"]
 	}
-	players := world.w.Players
-	group := world.w.Groups[p.Group]
+	players := world.W.Players
+	group := world.W.Groups[p.Group]
 	for _, player := range players {
 		if slices.Contains(group.Players, player.Name) && p.Name != player.Name {
 			message := fmt.Sprintf("[GROUP=%s] %s: %s", p.Group, p.Name, strings.Join(words[2:], " "))
@@ -334,10 +342,10 @@ func chatGroup(p *worldcreater.Player, words []string, world *World) string {
 }
 
 func chatRoom(p *worldcreater.Player, words []string, world *World) string {
-	world.mutex.Lock()
-	defer world.mutex.Unlock()
-	players := world.w.Players
-	room := world.w.World.Locations[p.Location]
+	world.Mutex.Lock()
+	defer world.Mutex.Unlock()
+	players := world.W.Players
+	room := world.W.World.Locations[p.Location]
 	for _, player := range players {
 		if slices.Contains(room.Players, p.Name) && p.Name != player.Name {
 			message := fmt.Sprintf("[ROOM=%s] %s: %s", room.Name, p.Name, strings.Join(words[2:], " "))
@@ -373,9 +381,9 @@ func showStatus(p *worldcreater.Player) string {
 }
 
 func Talk(p *worldcreater.Player, words []string, world *World) string {
-	world.mutex.Lock()
-	defer world.mutex.Unlock()
-	for locName, value := range world.w.World.Locations {
+	world.Mutex.Lock()
+	defer world.Mutex.Unlock()
+	for locName, value := range world.W.World.Locations {
 		if locName == p.Location {
 			for npc, npcValue := range value.Npcs {
 				if npc == words[1] {
@@ -389,15 +397,15 @@ func Talk(p *worldcreater.Player, words []string, world *World) string {
 }
 
 func questLists(world *World) string {
-	world.mutex.Lock()
-	defer world.mutex.Unlock()
+	world.Mutex.Lock()
+	defer world.Mutex.Unlock()
 	type QuestInfo struct {
 		QuestID  string `json:"quest_id"`
 		Status   string `json:"status"`
 		Progress string `json:"progress"`
 	}
 	var filteredQuests []QuestInfo
-	for _, val := range world.w.Quests {
+	for _, val := range world.W.Quests {
 		if val.Status == "active" || val.Status == "completed" {
 			data := QuestInfo{
 				QuestID:  val.QuestID,
@@ -415,8 +423,8 @@ func questLists(world *World) string {
 }
 
 func getQuest(p *worldcreater.Player, words []string, world *World) string {
-	world.mutex.Lock()
-	defer world.mutex.Unlock()
+	world.Mutex.Lock()
+	defer world.Mutex.Unlock()
 	type Quest struct {
 		QuestID     string   `json:"quest_id"`
 		Description string   `json:"description"`
@@ -429,7 +437,7 @@ func getQuest(p *worldcreater.Player, words []string, world *World) string {
 	if len(words) < 2 {
 		return Errors["INVALID_ARGS"]
 	}
-	for locName, locStruct := range world.w.World.Locations {
+	for locName, locStruct := range world.W.World.Locations {
 		if locName == p.Location {
 			for npcName, npcStruct := range locStruct.Npcs {
 				if npcName == words[1] {
@@ -457,8 +465,8 @@ func getQuest(p *worldcreater.Player, words []string, world *World) string {
 }
 
 func inventory(p *worldcreater.Player, words []string, world *World) string {
-	world.mutex.Lock()
-	defer world.mutex.Unlock()
+	world.Mutex.Lock()
+	defer world.Mutex.Unlock()
 	if !p.Is_connected {
 		return Errors["USER_NOT_CONNECTED"]
 	}
@@ -476,20 +484,29 @@ func inventory(p *worldcreater.Player, words []string, world *World) string {
 }
 
 func take(p *worldcreater.Player, words []string, world *World) string {
-	world.mutex.Lock()
-	defer world.mutex.Unlock()
+	world.Mutex.Lock()
+	defer world.Mutex.Unlock()
 	if !p.Is_connected {
 		return Errors["USER_NOT_CONNECTED"]
 	}
 	if len(words) != 2 {
 		return Errors["INVALID_ARGS"]
 	}
+	location := world.W.World.Locations[p.Location]
+	var avItems []string
+	for _, item := range location.Items {
+		if world.W.Items[item].Bound == "" {
+			avItems = append(avItems, item)
+		} else if world.W.Items[item].Bound == p.CurrentQuest.QuestID {
+			avItems = append(avItems, item)
+		}
+	}
 	itemID := words[1]
 	roomID := p.Location
-	room := world.w.World.Locations[roomID]
+	room := world.W.World.Locations[roomID]
 	itemIndex := -1
 	for index, currentID := range room.Items {
-		if currentID == itemID {
+		if currentID == itemID && slices.Contains(avItems, currentID) {
 			itemIndex = index
 			break
 		}
@@ -497,26 +514,23 @@ func take(p *worldcreater.Player, words []string, world *World) string {
 	if itemIndex == -1 {
 		return Errors["ITEM_NOT_FOUND"]
 	}
-	item, exists := world.w.Items[itemID]
+	item, exists := world.W.Items[itemID]
 	if !exists || item == nil {
-		return Errors["ITEM_NOT_FOUND"]
-	}
-	if !item.Obtainable {
 		return Errors["ITEM_NOT_FOUND"]
 	}
 	p.Inventory = append(p.Inventory, item)
 	room.Items = slices.Delete(room.Items, itemIndex, itemIndex+1)
-	world.w.World.Locations[roomID] = room
-	if p.CurrentQuest.Target == item.Name {
-		p.CurrentQuest.Progress++
+	world.W.World.Locations[roomID] = room
+	if CheckQuest(p, world, Action{Qtype: worldcreater.Collect, Name: itemID}){
+		s := fmt.Sprintf("CHAT GLOBAL %s completed %s quest successfully", p.Name, p.CurrentQuest.QuestID)
+		chatGlobal(p, strings.Split(s, " "), world)
 	}
-
 	return "OK taken=" + itemID
 }
 
 func drop(p *worldcreater.Player, words []string, world *World) string {
-	world.mutex.Lock()
-	defer world.mutex.Unlock()
+	world.Mutex.Lock()
+	defer world.Mutex.Unlock()
 	if !p.Is_connected {
 		return Errors["USER_NOT_CONNECTED"]
 	}
@@ -525,7 +539,7 @@ func drop(p *worldcreater.Player, words []string, world *World) string {
 	}
 	itemID := words[1]
 	roomID := p.Location
-	room := world.w.World.Locations[roomID]
+	room := world.W.World.Locations[roomID]
 	itemIndex := -1
 	for index, item := range p.Inventory {
 		if item != nil && item.ID == itemID {
@@ -538,7 +552,7 @@ func drop(p *worldcreater.Player, words []string, world *World) string {
 	}
 	room.Items = append(room.Items, itemID)
 	p.Inventory = slices.Delete(p.Inventory, itemIndex, itemIndex+1)
-	world.w.World.Locations[roomID] = room
+	world.W.World.Locations[roomID] = room
 	return "OK dropped=" + itemID
 }
 
@@ -553,7 +567,7 @@ func dropAllItems(p *worldcreater.Player, room *worldcreater.Location) {
 
 func fight(p *worldcreater.Player, words []string, world *World) string {
 	var npc *worldcreater.NPC
-	for locName, locStruct := range world.w.World.Locations {
+	for locName, locStruct := range world.W.World.Locations {
 		if locName == p.Location {
 			for npcName, npcStruct := range locStruct.Npcs {
 				if npcName == words[1] {

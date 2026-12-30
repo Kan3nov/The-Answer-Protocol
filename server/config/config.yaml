@@ -128,7 +128,7 @@ items:
   health_potion:
     name: "Health Potion"
     description: "A magical potion that restores 30 HP."
-    obtainable: true
+    Usable: true
     enhancer: false
     rank: 1
     effects:
@@ -138,7 +138,7 @@ items:
   greater_health_potion:
     name: "Greater Health Potion"
     description: "A powerful potion that restores 60 HP."
-    obtainable: true
+    Usable: true
     enhancer: false
     rank: 2
     effects:
@@ -148,7 +148,7 @@ items:
   iron_sword:
     name: "Iron Sword"
     description: "A reliable sword that increases your attack power."
-    obtainable: true
+    Usable: true
     enhancer: true
     rank: 1
     effects:
@@ -158,7 +158,7 @@ items:
   ancient_sword:
     name: "Ancient Sword"
     description: "A legendary sword containing ancient power."
-    obtainable: true
+    Usable: true
     enhancer: true
     rank: 5
     effects:
@@ -168,7 +168,7 @@ items:
   wooden_shield:
     name: "Wooden Shield"
     description: "Blocks the next incoming enemy attack completely."
-    obtainable: true
+    Usable: true
     enhancer: true
     rank: 1
     effects:
@@ -178,7 +178,7 @@ items:
   stamina_elixir:
     name: "Stamina Elixir"
     description: "Temporarily increases your stamina by 50 percent."
-    obtainable: true
+    Usable: true
     enhancer: false
     rank: 2
     effects:
@@ -186,9 +186,10 @@ items:
         value: 50
         duration: 3
   herb:
+    bound: "quest_001"
     name: "Healing Herb"
     description: "A common medicinal plant found in forests."
-    obtainable: true
+    Usable: true
     enhancer: false
     rank: 1
     effects:
@@ -196,23 +197,26 @@ items:
         value: 10
         duration: 0
   iron_ore:
+    bound: ""
     name: "Iron Ore"
     description: "A piece of iron ore that can be used by blacksmiths."
-    obtainable: true
+    Usable: true
     enhancer: false
     rank: 1
     effects: []
   rare_crystal:
+    bound: ""
     name: "Rare Crystal"
     description: "A mysterious crystal containing magical energy."
-    obtainable: true
+    Usable: true
     enhancer: false
     rank: 3
     effects: []
   gold_coin:
+    bound: ""
     name: "Gold Coin"
     description: "Currency used throughout the kingdom."
-    obtainable: true
+    Usable: true
     enhancer: false
     rank: 1
     effects: []

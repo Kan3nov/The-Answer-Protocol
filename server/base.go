@@ -18,14 +18,21 @@ type Msg struct {
 	Body string
 }
 
+type Action struct {
+	Qtype worldcreater.QuestType
+	Name string
+	Status bool
+}
+
+
 type MsgReceiver struct {
 	reader *bufio.Reader
 	con    net.Conn
 }
 
 type World struct {
-	w     *worldcreater.Config
-	mutex sync.Mutex
+	W     *worldcreater.Config
+	Mutex sync.Mutex
 }
 
 var commands = []string{"CONNECT", "LOOK", "MOVE", "CHAT", "TAKE", "DROP", "INVENTORY", "TALK",

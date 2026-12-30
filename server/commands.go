@@ -12,6 +12,21 @@ import (
 	worldcreater "github.com/qa3boos/tap/server/worldcreater"
 )
 
+type abbrevNPC struct {
+	Name        string                `yaml:"name"`
+	Description string                `yaml:"description"`
+	Stats       worldcreater.NPCStats `yaml:"stats"`
+}
+
+type abbrevLoc struct {
+	Name        string
+	Description string
+	Exits       map[string]string
+	Items       []string
+	Players     []string
+	Npcs        map[string]abbrevNPC
+}
+
 var Errors = map[string]string{
 	"INVALID_CMD":           "ERR 101 INVALID_CMD",
 	"INVALID_ARGS":          "ERR 102 INVALID_ARGS",
@@ -116,7 +131,22 @@ func look(p *worldcreater.Player, words []string, world *World) string {
 		return Errors["102"]
 	}
 	location := world.w.World.Locations[p.Location]
-	loc_info, _ := json.MarshalIndent(location, "", "    ")
+	var new_loc abbrevLoc
+	new_loc.Name = location.Name
+	new_loc.Description = location.Description
+	new_loc.Exits = location.Exits
+	new_loc.Items = location.Items
+	new_loc.Players = location.Players
+	new_loc.Npcs = make(map[string]abbrevNPC)
+	for name, npc := range location.Npcs {
+		new_npc := abbrevNPC{
+			Name:        npc.Name,
+			Description: npc.Description,
+			Stats:       npc.Stats,
+		}
+		new_loc.Npcs[name] = new_npc
+	}
+	loc_info, _ := json.MarshalIndent(new_loc, "", "    ")
 	return "OK " + string(loc_info)
 }
 

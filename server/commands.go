@@ -365,6 +365,9 @@ func chatRoom(p *worldcreater.Player, words []string, world *World) string {
 }
 
 func showStatus(p *worldcreater.Player) string {
+	if !p.Is_connected {
+		return Errors["USER_NOT_CONNECTED"]
+	}
 	data := struct {
 		Level         int    `json:"Level"`
 		HP            int    `json:"HP"`
@@ -390,6 +393,9 @@ func showStatus(p *worldcreater.Player) string {
 }
 
 func Talk(p *worldcreater.Player, words []string, world *World) string {
+	if !p.Is_connected {
+		return Errors["USER_NOT_CONNECTED"]
+	}
 	world.Mutex.Lock()
 	defer world.Mutex.Unlock()
 	for locName, value := range world.W.World.Locations {
@@ -405,7 +411,10 @@ func Talk(p *worldcreater.Player, words []string, world *World) string {
 	return Errors["NPC_NOT_FOUND"]
 }
 
-func questLists(world *World) string {
+func questLists(p *worldcreater.Player, world *World) string {
+	if !p.Is_connected {
+		return Errors["USER_NOT_CONNECTED"]
+	}
 	world.Mutex.Lock()
 	defer world.Mutex.Unlock()
 	type QuestInfo struct {
@@ -432,6 +441,9 @@ func questLists(world *World) string {
 }
 
 func getQuest(p *worldcreater.Player, words []string, world *World) string {
+	if !p.Is_connected {
+		return Errors["USER_NOT_CONNECTED"]
+	}
 	world.Mutex.Lock()
 	defer world.Mutex.Unlock()
 	type Quest struct {
@@ -577,6 +589,9 @@ func dropAllItems(p *worldcreater.Player, room *worldcreater.Location) {
 }
 
 func fight(p *worldcreater.Player, words []string, world *World) string {
+	if !p.Is_connected {
+		return Errors["USER_NOT_CONNECTED"]
+	}
 	var npc worldcreater.NPC
 	var player worldcreater.Player = *p
 	location := world.W.World.Locations[p.Location]
@@ -609,6 +624,7 @@ func fight(p *worldcreater.Player, words []string, world *World) string {
 			result = "It's a draw!!"
 		} else if npc.Stats.HP <= 0 {
 			result = "You win! " + npc.Name + " has been defeated"
+			CheckQuest(p, world, Action{worldcreater.Defeat, npc.Name, true})
 		} else if player.Hp <= 0 {
 			result = "You lose"
 		}

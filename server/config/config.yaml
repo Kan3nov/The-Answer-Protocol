@@ -43,7 +43,7 @@ world:
         east: "abandoned_cave"
       npcs:
         forest_wolf:
-          name: "Wild Wolf"
+          name: "forest wolf"
           kind: "enemy"
           description: "A hostile wolf hunting anything that enters its territory."
           dialogue:
@@ -60,6 +60,23 @@ world:
           stats:
             hp: 50
             damage: 15
+        shady_merchant:
+          name: "Kevin"
+          kind: "quest_giver"
+          description: "A humble fishy man with several dark commodities"
+          dialogue:
+            - "Not all what shines is treasure, traveller"
+            - "In the deepest bottom of the abyss, you could find the most valuable pearl"
+            - "To give you the key for your questions, kill 2 wolves in this forest"
+          quests:
+            - quest_id: "quest_002"
+              status: "available"
+              qtype: "defeat"
+              description: "Kill 2 wolves for the shady merchant."
+              target: "forest wolf"
+              required: 2
+              reward:
+                - "elegant_key"
       items:
         - "herb"
     abandoned_cave:
@@ -200,5 +217,12 @@ items:
     name: "Gold Coin"
     description: "Currency used throughout the kingdom."
     Usable: true
+    enhancer: false
+    rank: 1
+  elegant_key:
+    bound: ""
+    name: "elegant key"
+    description: "Key to all mysteries"
+    Usable: false
     enhancer: false
     rank: 1

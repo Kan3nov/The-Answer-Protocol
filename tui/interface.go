@@ -15,7 +15,7 @@ import (
 )
 
 const (
-	cmdBufferSize = 5
+	cmdBufferSize = 10
 )
 
 type model struct {

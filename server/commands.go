@@ -3,6 +3,7 @@ package server
 import (
 	"bufio"
 	"encoding/json"
+	"time"
 
 	"fmt"
 	"maps"
@@ -40,6 +41,7 @@ var Errors = map[string]string{
 	"INVALID_GROUP_CMD":     "ERR 403 INVALID_GROUP_CMD",
 	"ITEM_NOT_FOUND":        "ERR 404 ITEM_NOT_FOUND",
 	"ITEM_NOT_IN_INVENTORY": "ERR 404 ITEM_NOT_IN_INVENTORY",
+	"ITEM_NOT_USABLE":       "ERR 404 ITEM_NOT_USABLE",
 	"NPC_NOT_FOUND":         "ERR 404 NPC_NOT_FOUND",
 	"NPC_NOT_HOSTILE":       "ERR 405 NPC_NOT_HOSTILE",
 	"NO_QUEST_AVAILABLE":    "ERR 406 NO_QUEST_AVAILABLE",
@@ -48,6 +50,8 @@ var Errors = map[string]string{
 	"NOT_INVITED":           "ERR 411 NOT_INVITED",
 	"PLAYER_NOT_FOUND":      "ERR 412 PLAYER_NOT_FOUND",
 	"INVALID_CHAT_SCOPE":    "ERR 501 INVALID_CHAT_SCOPE",
+	"UNFIGHTABLE_NPC":       "ERR 601 UNFIGHTABLE_NPC",
+	"INSUFFICIENT_STAMINA":  "ERR 602 INSUFFICIENT_STAMINA",
 	"CONNECTION_FAILED":     "ERR 900 CONNECTION_FAILED",
 	"SEND_FAILED":           "ERR 901 SEND_FAILED",
 	"ACTIVE_QUEST":          "ERR 902 PLAYER HAS ACTIVE QUEST",
@@ -74,6 +78,7 @@ func connect(p *worldcreater.Player, words []string, world *World) string {
 	p.SpecialAttack = world.W.Pschema.SpecialAttack
 	p.Hp = world.W.Pschema.Hp
 	p.Luck = world.W.Pschema.Luck
+	p.Stamina = world.W.Pschema.Stamina
 	return "OK connected"
 }
 
@@ -122,6 +127,25 @@ func who(words []string, world *World) string {
 	return fmt.Sprintf("OK players=%d", nPlayers)
 }
 
+func makeAbrevLoc(location worldcreater.Location) abbrevLoc {
+	var new_loc abbrevLoc
+	new_loc.Name = location.Name
+	new_loc.Description = location.Description
+	new_loc.Exits = location.Exits
+	new_loc.Items = location.Items
+	new_loc.Players = location.Players
+	new_loc.Npcs = make(map[string]abbrevNPC)
+	for name, npc := range location.Npcs {
+		new_npc := abbrevNPC{
+			Name:        npc.Name,
+			Description: npc.Description,
+			Stats:       npc.Stats,
+		}
+		new_loc.Npcs[name] = new_npc
+	}
+	return new_loc
+}
+
 func look(p *worldcreater.Player, words []string, world *World) string {
 	world.Mutex.Lock()
 	defer world.Mutex.Unlock()
@@ -133,27 +157,15 @@ func look(p *worldcreater.Player, words []string, world *World) string {
 	location := world.W.World.Locations[p.Location]
 	var avItems []string
 	for _, item := range location.Items {
-		if world.W.Items[item].Bound == "" {
+		switch world.W.Items[item].Bound {
+		case "":
 			avItems = append(avItems, item)
-		} else if world.W.Items[item].Bound == p.CurrentQuest.QuestID {
+		case p.CurrentQuest.QuestID:
 			avItems = append(avItems, item)
 		}
 	}
-	var new_loc abbrevLoc
-	new_loc.Name = location.Name
-	new_loc.Description = location.Description
-	new_loc.Exits = location.Exits
+	new_loc := makeAbrevLoc(location)
 	new_loc.Items = avItems
-	new_loc.Players = location.Players
-	new_loc.Npcs = make(map[string]abbrevNPC)
-	for name, npc := range location.Npcs {
-		new_npc := abbrevNPC{
-			Name:        npc.Name,
-			Description: npc.Description,
-			Stats:       npc.Stats,
-		}
-		new_loc.Npcs[name] = new_npc
-	}
 	loc_info, _ := json.MarshalIndent(new_loc, "", "    ")
 	return "OK " + string(loc_info)
 }
@@ -492,9 +504,10 @@ func take(p *worldcreater.Player, words []string, world *World) string {
 	location := world.W.World.Locations[p.Location]
 	var avItems []string
 	for _, item := range location.Items {
-		if world.W.Items[item].Bound == "" {
+		switch world.W.Items[item].Bound {
+		case "":
 			avItems = append(avItems, item)
-		} else if world.W.Items[item].Bound == p.CurrentQuest.QuestID {
+		case p.CurrentQuest.QuestID:
 			avItems = append(avItems, item)
 		}
 	}
@@ -520,7 +533,7 @@ func take(p *worldcreater.Player, words []string, world *World) string {
 	room.Items = slices.Delete(room.Items, itemIndex, itemIndex+1)
 	world.W.World.Locations[roomID] = room
 	world.Mutex.Unlock()
-	if CheckQuest(p, world, Action{Qtype: worldcreater.Collect, Name: itemID}){
+	if CheckQuest(p, world, Action{Qtype: worldcreater.Collect, Name: itemID}) {
 		s := fmt.Sprintf("CHAT GLOBAL %s completed %s quest successfully", p.Name, questID)
 		chatGlobal(p, strings.Split(s, " "), world)
 	}
@@ -565,49 +578,35 @@ func dropAllItems(p *worldcreater.Player, room *worldcreater.Location) {
 }
 
 func fight(p *worldcreater.Player, words []string, world *World) string {
-	var npc *worldcreater.NPC
-	for locName, locStruct := range world.W.World.Locations {
-		if locName == p.Location {
-			for npcName, npcStruct := range locStruct.Npcs {
-				if npcName == words[1] {
-					npc = npcStruct
-				}
-			}
+	var npc worldcreater.NPC
+	var player worldcreater.Player = *p
+	location := world.W.World.Locations[p.Location]
+	for npcName, npcStruct := range location.Npcs {
+		if npcName == words[1] {
+			npc = *npcStruct
 		}
 	}
-	if npc == nil {
+	if npc.Name == "" {
 		return Errors["NPC_NOT_FOUND"]
 	}
-	npcSchema := struct {
-		HP     int
-		Damage int
-	}{
-		HP:     npc.Stats.HP,
-		Damage: npc.Stats.Damage,
-	}
-	playerSchema := struct {
-		HP            int
-		LUCK          int
-		BASEATTACK    int
-		SPEACIALATTAK int
-	}{
-		HP:            p.Hp,
-		LUCK:          p.Luck,
-		BASEATTACK:    p.BaseAttack,
-		SPEACIALATTAK: p.SpecialAttack,
+	if npc.Kind != worldcreater.Enemy {
+		return Errors["UNFIGHTABLE_NPC"]
 	}
 	msgReceiver := MsgReceiver{bufio.NewReader(p.Con), p.Con}
-	for npcSchema.HP > 0 && playerSchema.HP > 0 {
-		_, err := ReceiveMsg(msgReceiver)
-		if err != nil {
+	for {
+		msg, _ := ReceiveMsg(msgReceiver)
+		if strings.TrimSpace(msg.Type) == "ping" {
+			p.Con.SetReadDeadline(time.Now().Add(15 * time.Second))
+			continue
 		}
-		if npcSchema.HP == 0 {
+		words := split(msg.Body)
+		handleFightCmd(words, player, npc)
+		if npc.Stats.HP <= 0 {
 			return "win"
-		} else if playerSchema.HP == 0 {
+		} else if player.Hp <= 0 {
 			return "loss"
-		} else if npcSchema.HP == 0 && playerSchema.HP == 0 {
+		} else if npc.Stats.HP <= 0 && player.Hp <= 0 {
 			return "draw"
 		}
 	}
-	return ""
 }

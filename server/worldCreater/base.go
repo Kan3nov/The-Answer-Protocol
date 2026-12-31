@@ -13,10 +13,8 @@ type EffectType string
 
 const (
 	EffectDamage       EffectType = "damage"
-	EffectAttackBoost  EffectType = "attack_boost"
 	EffectHeal         EffectType = "heal"
-	EffectFullDefense  EffectType = "full_defense"
-	EffectStaminaBoost EffectType = "stamina_boost"
+	EffectStaminaBoost EffectType = "stamina"
 )
 
 type QuestStatus string
@@ -43,9 +41,8 @@ const (
 )
 
 type Effect struct {
-	Type     EffectType
-	Value    float64
-	Duration int
+	Type  EffectType
+	Value float64
 }
 
 type Player struct {
@@ -59,6 +56,7 @@ type Player struct {
 	Hp            int
 	BaseAttack    int
 	SpecialAttack int
+	Stamina       int
 	Luck          int
 	CurrentQuest  *Quest
 	Inventory     []*Item
@@ -69,6 +67,7 @@ type PlayerSchema struct {
 	BaseAttack    int `yaml:"baseAttack"`
 	SpecialAttack int `yaml:"specialAttack"`
 	Luck          int `yaml:"luck"`
+	Stamina       int `yaml:"stamina"`
 }
 
 type Group struct {

@@ -19,11 +19,10 @@ type Msg struct {
 }
 
 type Action struct {
-	Qtype worldcreater.QuestType
-	Name string
+	Qtype  worldcreater.QuestType
+	Name   string
 	Status bool
 }
-
 
 type MsgReceiver struct {
 	reader *bufio.Reader
@@ -36,7 +35,7 @@ type World struct {
 }
 
 var commands = []string{"CONNECT", "LOOK", "MOVE", "CHAT", "TAKE", "DROP", "INVENTORY", "TALK",
-	"ATTACK", "STATUS", "QUEST", "QUESTS", "WHO", "GROUP", "QUIT"}
+	"ATTACK", "STATUS", "QUEST", "QUESTS", "WHO", "GROUP", "QUIT", "FIGHT"}
 
 func is_cmd(s string) bool {
 	for _, cmd := range commands {
@@ -89,6 +88,8 @@ func execCommand(p *worldcreater.Player, words []string, world *World) (response
 		response = questLists(world)
 	case "QUEST":
 		response = getQuest(p, words, world)
+	case "FIGHT":
+		response = fight(p, words, world)
 	}
 	return
 }

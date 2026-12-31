@@ -18,7 +18,7 @@ func split(str string) []string {
 	words := strings.Fields(str)
 	return words
 }
-func useItem(words []string, p worldcreater.Player, npc worldcreater.NPC) string {
+func useItem(words []string, p *worldcreater.Player, npc *worldcreater.NPC) string {
 	itemName := words[1]
 	var usedItem worldcreater.Item
 	for _, item := range p.Inventory {
@@ -31,11 +31,22 @@ func useItem(words []string, p worldcreater.Player, npc worldcreater.NPC) string
 	} else if !usedItem.Usable {
 		return Errors["ITEM_NOT_USABLE"]
 	} else {
+		switch usedItem.Effect.Type {
+		case worldcreater.EffectDamage:
+			npc.Stats.HP -= int(usedItem.Effect.Value)
+			return fmt.Sprintf("Used %s to deal %d damage", usedItem.Name, int(usedItem.Effect.Value))
+		case worldcreater.EffectHeal:
+			p.Hp += int(usedItem.Effect.Value)
+			return fmt.Sprintf("Used %s to heal %d health points", usedItem.Name, int(usedItem.Effect.Value))
+		case worldcreater.EffectStamina:
+			p.Stamina += int(usedItem.Effect.Value)
+			return fmt.Sprintf("Used %s to increase %d stamina points", usedItem.Name, int(usedItem.Effect.Value))
+		}
 	}
-	return ""
+	return "item corrupted"
 }
 
-func handleFightCmd(words []string, p worldcreater.Player, npc worldcreater.NPC) string {
+func handleFightCmd(words []string, p *worldcreater.Player, npc *worldcreater.NPC) string {
 	first := strings.ToUpper(words[0])
 	var damageInflected string
 	var damageTaken string
@@ -63,9 +74,9 @@ func handleFightCmd(words []string, p worldcreater.Player, npc worldcreater.NPC)
 			}
 			npc.Stats.HP -= damage
 			if crit {
-				damageTaken = "Critical base attack succeeded. Damage inflected:  " + fmt.Sprintf("%d", damage)
+				damageInflected = "Critical base attack succeeded. Damage inflected:  " + fmt.Sprintf("%d", damage)
 			} else {
-				damageTaken = "Critical base attack failed. Damage inflected:  " + fmt.Sprintf("%d", damage)
+				damageInflected = "Critical base attack failed. Damage inflected:  " + fmt.Sprintf("%d", damage)
 			}
 		case "SPECIALATTACK":
 			var damage int
@@ -84,9 +95,9 @@ func handleFightCmd(words []string, p worldcreater.Player, npc worldcreater.NPC)
 			}
 			npc.Stats.HP -= damage
 			if crit {
-				damageTaken = "Critical special attack succeeded. Damage inflected:  " + fmt.Sprintf("%d", damage)
+				damageInflected = "Critical special attack succeeded. Damage inflected:  " + fmt.Sprintf("%d", damage)
 			} else {
-				damageTaken = "Critical special attack failed. Damage inflected:  " + fmt.Sprintf("%d", damage)
+				damageInflected = "Critical special attack failed. Damage inflected:  " + fmt.Sprintf("%d", damage)
 			}
 		}
 	case "BASEATTACK":
@@ -98,7 +109,7 @@ func handleFightCmd(words []string, p worldcreater.Player, npc worldcreater.NPC)
 		}
 		p.Stamina -= 1
 		npc.Stats.HP -= p.BaseAttack
-		damageTaken = "Base attack succeeded. Damage inflected:  " + fmt.Sprintf("%d", p.BaseAttack)
+		damageInflected = "Base attack succeeded. Damage inflected:  " + fmt.Sprintf("%d", p.BaseAttack)
 	case "SPECIALATTACK":
 		if len(words) != 1 {
 			return Errors["INVALID_ARGS"]
@@ -108,7 +119,7 @@ func handleFightCmd(words []string, p worldcreater.Player, npc worldcreater.NPC)
 		}
 		p.Stamina -= 2
 		npc.Stats.HP -= p.SpecialAttack
-		damageTaken = "Base attack succeeded. Damage inflected:  " + fmt.Sprintf("%d", p.SpecialAttack)
+		damageInflected = "Base attack succeeded. Damage inflected:  " + fmt.Sprintf("%d", p.SpecialAttack)
 	case "USE":
 		if len(words) != 2 {
 			return Errors["INVALID_ARGS"]
@@ -116,16 +127,22 @@ func handleFightCmd(words []string, p worldcreater.Player, npc worldcreater.NPC)
 		damageInflected = useItem(words, p, npc)
 	case "FLEE":
 		if len(words) == 1 {
-			return "Fleed successfully"
+			p.Hp = 0
+			npc.Stats.HP = 0
+			return "Fleed successfully, meow meow!"
 		}
 	default:
 		return Errors["INVALID_CMD"]
 	}
+	if first != "USE" {
+		p.Hp -= npc.Stats.Damage
+		damageTaken = fmt.Sprintf("Taken %d damage from %s.", npc.Stats.Damage, npc.Name)
+	}
 	var s string
 	if damageTaken != "" {
-		s = damageInflected + "\n" + damageTaken
-	} else {
 		s = damageInflected + "\n" + damageTaken + "\nTurn Ended"
+	} else {
+		s = damageInflected
 	}
 	return s
 }

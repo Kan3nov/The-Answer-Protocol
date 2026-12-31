@@ -132,60 +132,45 @@ items:
     Usable: true
     enhancer: false
     rank: 1
-    effects:
-      - type: "heal"
-        value: 30
-        duration: 0
+    effect:
+      type: "heal"
+      value: 30
   greater_health_potion:
     name: "Greater Health Potion"
     description: "A powerful potion that restores 60 HP."
     Usable: true
     enhancer: false
     rank: 2
-    effects:
-      - type: "heal"
-        value: 60
-        duration: 0
+    effect:
+      type: "heal"
+      value: 60
   iron_sword:
     name: "Iron Sword"
     description: "A reliable sword that increases your attack power."
     Usable: true
     enhancer: true
     rank: 1
-    effects:
-      - type: "attack_boost"
-        value: 15
-        duration: 3
+    effect:
+      type: "damage"
+      value: 15
   ancient_sword:
     name: "Ancient Sword"
     description: "A legendary sword containing ancient power."
     Usable: true
     enhancer: true
     rank: 5
-    effects:
-      - type: "attack_boost"
-        value: 40
-        duration: 5
-  wooden_shield:
-    name: "Wooden Shield"
-    description: "Blocks the next incoming enemy attack completely."
-    Usable: true
-    enhancer: true
-    rank: 1
-    effects:
-      - type: "full_defense"
-        value: 100
-        duration: 1
+    effect:
+      type: "damage"
+      value: 40
   stamina_elixir:
     name: "Stamina Elixir"
     description: "Temporarily increases your stamina by 50 percent."
     Usable: true
     enhancer: false
     rank: 2
-    effects:
-      - type: "stamina_boost"
-        value: 50
-        duration: 3
+    effect:
+      type: "stamina"
+      value: 50
   herb:
     bound: "quest_001"
     name: "Healing Herb"
@@ -193,10 +178,9 @@ items:
     Usable: true
     enhancer: false
     rank: 1
-    effects:
-      - type: "heal"
-        value: 10
-        duration: 0
+    effect:
+      type: "heal"
+      value: 10
   iron_ore:
     bound: ""
     name: "Iron Ore"
@@ -204,7 +188,6 @@ items:
     Usable: true
     enhancer: false
     rank: 1
-    effects: []
   rare_crystal:
     bound: ""
     name: "Rare Crystal"
@@ -212,7 +195,6 @@ items:
     Usable: true
     enhancer: false
     rank: 3
-    effects: []
   gold_coin:
     bound: ""
     name: "Gold Coin"
@@ -220,4 +202,3 @@ items:
     Usable: true
     enhancer: false
     rank: 1
-    effects: []

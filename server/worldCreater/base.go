@@ -12,9 +12,9 @@ import (
 type EffectType string
 
 const (
-	EffectDamage       EffectType = "damage"
-	EffectHeal         EffectType = "heal"
-	EffectStaminaBoost EffectType = "stamina"
+	EffectDamage  EffectType = "damage"
+	EffectHeal    EffectType = "heal"
+	EffectStamina EffectType = "stamina"
 )
 
 type QuestStatus string
@@ -115,7 +115,7 @@ type Item struct {
 	OrigLocation Location
 	Description  string `yaml:"description"`
 	Usable       bool   `yaml:"usable"`
-	Effects      []Effect
+	Effect       Effect
 	Enhancer     bool
 	Rank         int
 }

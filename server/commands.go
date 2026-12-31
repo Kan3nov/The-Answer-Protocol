@@ -157,10 +157,9 @@ func look(p *worldcreater.Player, words []string, world *World) string {
 	location := world.W.World.Locations[p.Location]
 	var avItems []string
 	for _, item := range location.Items {
-		switch world.W.Items[item].Bound {
-		case "":
+		if world.W.Items[item].Bound == "" {
 			avItems = append(avItems, item)
-		case p.CurrentQuest.QuestID:
+		} else if p.CurrentQuest != nil && p.CurrentQuest.QuestID == world.W.Items[item].Bound {
 			avItems = append(avItems, item)
 		}
 	}
@@ -343,7 +342,7 @@ func chatGroup(p *worldcreater.Player, words []string, world *World) string {
 	players := world.W.Players
 	group := world.W.Groups[p.Group]
 	for _, player := range players {
-		if slices.Contains(group.Players, player.Name) && p.Name != player.Name {
+		if slices.Contains(group.Players, player.Name) {
 			message := fmt.Sprintf("[GROUP=%s] %s: %s", p.Group, p.Name, strings.Join(words[2:], " "))
 			go sendMsg(player.Con, "event", message)
 		}
@@ -357,7 +356,7 @@ func chatRoom(p *worldcreater.Player, words []string, world *World) string {
 	players := world.W.Players
 	room := world.W.World.Locations[p.Location]
 	for _, player := range players {
-		if slices.Contains(room.Players, p.Name) && p.Name != player.Name {
+		if slices.Contains(room.Players, p.Name) {
 			message := fmt.Sprintf("[ROOM=%s] %s: %s", room.Name, p.Name, strings.Join(words[2:], " "))
 			go sendMsg(player.Con, "event", message)
 		}
@@ -581,6 +580,9 @@ func fight(p *worldcreater.Player, words []string, world *World) string {
 	var npc worldcreater.NPC
 	var player worldcreater.Player = *p
 	location := world.W.World.Locations[p.Location]
+	if len(words) != 2 {
+		return Errors["INVALID_ARGS"]
+	}
 	for npcName, npcStruct := range location.Npcs {
 		if npcName == words[1] {
 			npc = *npcStruct
@@ -593,6 +595,7 @@ func fight(p *worldcreater.Player, words []string, world *World) string {
 		return Errors["UNFIGHTABLE_NPC"]
 	}
 	msgReceiver := MsgReceiver{bufio.NewReader(p.Con), p.Con}
+	sendMsg(p.Con, "response", "Entered a fight with "+npc.Name)
 	for {
 		msg, _ := ReceiveMsg(msgReceiver)
 		if strings.TrimSpace(msg.Type) == "ping" {
@@ -600,13 +603,21 @@ func fight(p *worldcreater.Player, words []string, world *World) string {
 			continue
 		}
 		words := split(msg.Body)
-		handleFightCmd(words, player, npc)
-		if npc.Stats.HP <= 0 {
-			return "win"
+		turn_info := handleFightCmd(words, &player, &npc)
+		result := ""
+		if npc.Stats.HP <= 0 && player.Hp <= 0 {
+			result = "It's a draw!!"
+		} else if npc.Stats.HP <= 0 {
+			result = "You win! " + npc.Name + " has been defeated"
 		} else if player.Hp <= 0 {
-			return "loss"
-		} else if npc.Stats.HP <= 0 && player.Hp <= 0 {
-			return "draw"
+			result = "You lose"
 		}
+		if result != "" {
+			return turn_info + "\nResult: " + result
+		}
+		if strings.ToUpper(words[0]) != "USE" {
+			player.Stamina += 1
+		}
+		sendMsg(p.Con, "response", turn_info)
 	}
 }

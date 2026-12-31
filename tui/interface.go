@@ -431,8 +431,10 @@ func stylizeResonse(response string) string {
 	textStyle := textStyle().Background(lipgloss.Color("#161B22"))
 	if strings.HasPrefix(response, "OK") {
 		response = okStyle.Render(response[:2]) + textStyle.Render(response[2:])
-	} else {
+	} else if strings.HasPrefix(response, "ERR") {
 		response = errStyle.Render(response)
+	} else {
+		response = textStyle.Render(response)
 	}
 	return response
 }

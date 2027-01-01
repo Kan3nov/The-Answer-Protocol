@@ -200,7 +200,7 @@ func move(p *worldcreater.Player, words []string, world *World) string {
 		return Errors["INVALID_DIR"]
 	} else if _, ok := old_room.Exits[dir]; !ok {
 		return Errors["NO_EXIT"]
-	} else if !slices.Contains(keys, dir){
+	} else if !slices.Contains(keys, dir) {
 		return Errors["NO_EXIT"]
 	} else {
 		new_room_title := old_room.Exits[strings.ToLower(dir)]
@@ -578,6 +578,7 @@ func inventory(p *worldcreater.Player, words []string, world *World) string {
 
 func take(p *worldcreater.Player, words []string, world *World) string {
 	world.Mutex.Lock()
+	defer world.Mutex.Unlock()
 	if !p.Is_connected {
 		return Errors["USER_NOT_CONNECTED"]
 	}
@@ -587,19 +588,15 @@ func take(p *worldcreater.Player, words []string, world *World) string {
 	location := world.W.World.Locations[p.Location]
 	var avItems []string
 	for _, item := range location.Items {
-		switch world.W.Items[item].Bound {
-		case "":
+		if world.W.Items[item].Bound == "" {
 			avItems = append(avItems, item)
-		case p.CurrentQuest.QuestID:
+		} else if p.CurrentQuest != nil && p.CurrentQuest.QuestID == world.W.Items[item].Bound {
 			avItems = append(avItems, item)
 		}
 	}
 	itemID := words[1]
-	roomID := p.Location
-	questID := p.CurrentQuest.QuestID
-	room := world.W.World.Locations[roomID]
 	itemIndex := -1
-	for index, currentID := range room.Items {
+	for index, currentID := range location.Items {
 		if currentID == itemID && slices.Contains(avItems, currentID) {
 			itemIndex = index
 			break
@@ -613,17 +610,20 @@ func take(p *worldcreater.Player, words []string, world *World) string {
 		return Errors["ITEM_NOT_FOUND"]
 	}
 	p.Inventory = append(p.Inventory, item)
-	room.Items = slices.Delete(room.Items, itemIndex, itemIndex+1)
-	world.W.World.Locations[roomID] = room
-	world.Mutex.Unlock()
+	location.Items = slices.Delete(location.Items, itemIndex, itemIndex+1)
+	world.W.World.Locations[p.Location] = location
+	var questID string
+	if p.CurrentQuest != nil {
+		questID = p.CurrentQuest.QuestID
+	}
 	if CheckQuest(p, world, Action{Qtype: worldcreater.Collect, Name: itemID}) {
 		s := fmt.Sprintf("CHAT GLOBAL %s completed %s quest successfully", p.Name, questID)
 		chatGlobal(p, strings.Split(s, " "), world)
 	}
-	if checkFloor(world){
+	if checkFloor(world) {
 		s := fmt.Sprintf("CHAT GLOBAL floor %d now is open, let's discover the new world", world.W.Floor)
 		chatGlobal(p, strings.Split(s, " "), world)
-		s2 := fmt.Sprintf("CHAT GLOBAL [New story chapter] \n %s", world.W.STORY[world.W.Floor - 2].Script)
+		s2 := fmt.Sprintf("CHAT GLOBAL [New story chapter] \n %s", world.W.STORY[world.W.Floor-2].Script)
 		chatGlobal(p, strings.Split(s2, " "), world)
 	}
 	logInfo.Printf(`Player %s took the item "%s" in room: "%s"`, p.Name, itemID, p.Location)
@@ -714,7 +714,7 @@ func fight(p *worldcreater.Player, words []string, world *World) string {
 			if checkFloor(world) {
 				s := fmt.Sprintf("CHAT GLOBAL floor %d now is open, let's discover the new world", world.W.Floor)
 				chatGlobal(p, strings.Split(s, " "), world)
-				s2 := fmt.Sprintf("CHAT GLOBAL[New story chapter]\n %s", world.W.STORY[world.W.Floor - 2].Script)
+				s2 := fmt.Sprintf("CHAT GLOBAL[New story chapter]\n %s", world.W.STORY[world.W.Floor-2].Script)
 				chatGlobal(p, strings.Split(s2, " "), world)
 			}
 		} else if player.Hp <= 0 {

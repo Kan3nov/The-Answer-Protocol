@@ -32,6 +32,7 @@ func CheckQuest(p *worldcreater.Player, world *World, act Action) bool {
 			for _, reward := range p.CurrentQuest.Reward {
 				p.Inventory = append(p.Inventory, world.W.Items[reward])
 			}
+			logInfo.Printf("Quest %s has been completed", p.CurrentQuest.QuestID)
 			p.CurrentQuest = nil
 			return true
 		}
@@ -39,7 +40,7 @@ func CheckQuest(p *worldcreater.Player, world *World, act Action) bool {
 	return false
 }
 
-func checkFloor(world *World) bool{
+func checkFloor(world *World) bool {
 	floorFinish := true
 	for _, quest := range world.W.Quests {
 		if quest.Floor == world.W.Floor && quest.Status != worldcreater.QuestCompleted {

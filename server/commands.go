@@ -620,7 +620,7 @@ func take(p *worldcreater.Player, words []string, world *World) string {
 		s := fmt.Sprintf("CHAT GLOBAL %s completed %s quest successfully", p.Name, questID)
 		chatGlobal(p, strings.Split(s, " "), world)
 	}
-	if checkFloor(p, world){
+	if checkFloor(world){
 		s := fmt.Sprintf("CHAT GLOBAL floor %d now is open, let's discover the new world", world.W.Floor)
 		chatGlobal(p, strings.Split(s, " "), world)
 	}
@@ -709,7 +709,7 @@ func fight(p *worldcreater.Player, words []string, world *World) string {
 				eventMsg := fmt.Sprintf("CHAT GLOBAL %s has completed the quest: %s", p.Name, p.CurrentQuest.QuestID)
 				chatGlobal(p, split(eventMsg), world)
 			}
-			if checkFloor(p, world) {
+			if checkFloor(world) {
 				s := fmt.Sprintf("CHAT GLOBAL floor %d now is open, let's discover the new world", world.W.Floor)
 				chatGlobal(p, strings.Split(s, " "), world)
 			}

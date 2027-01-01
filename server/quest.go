@@ -39,7 +39,7 @@ func CheckQuest(p *worldcreater.Player, world *World, act Action) bool {
 	return false
 }
 
-func checkFloor(p *worldcreater.Player, world *World) bool{
+func checkFloor(world *World) bool{
 	floorFinish := true
 	for _, quest := range world.W.Quests {
 		if quest.Floor == world.W.Floor && quest.Status != worldcreater.QuestCompleted {
@@ -49,6 +49,7 @@ func checkFloor(p *worldcreater.Player, world *World) bool{
 	}
 	if floorFinish {
 		world.W.Floor++
+		levelUp(world)
 		return true
 	}
 	return false

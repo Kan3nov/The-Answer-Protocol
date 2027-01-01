@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/qa3boos/tap/server/worldcreater"
+	"slices"
 )
 
 type FightCommand struct {
@@ -149,4 +150,59 @@ func handleFightCmd(words []string, p *worldcreater.Player, npc *worldcreater.NP
 		s = damageInflected
 	}
 	return s, turn_ended
+}
+
+func DistributeInt(total, n int) []int {
+	if n <= 0 {
+		return nil
+	}
+	if n == 1 {
+		return []int{total}
+	}
+
+	cuts := make([]int, n-1)
+	for i := range cuts {
+		cuts[i] = rand.Intn(total + 1)
+	}
+
+	slices.Sort(cuts)
+
+	groups := make([]int, n)
+	prev := 0
+	for i, cut := range cuts {
+		groups[i] = cut - prev
+		prev = cut
+	}
+	groups[n-1] = total - prev
+
+	return groups
+}
+
+func plevelUp(p *worldcreater.Player) {
+	var bammount int
+	var newammount int 
+	bammount = p.BaseAttack + p.SpecialAttack + p.Stamina + p.Hp + p.Luck
+	var itemPoint int
+	for _, item := range p.Inventory{
+		if item.Enhancer {
+			itemPoint += item.Rank
+			item.Enhancer = false
+			item.Rank = 0
+		}
+	}
+	dist := DistributeInt(itemPoint + 6, 5)
+	p.BaseAttack += dist[0]
+	p.SpecialAttack += dist[1]
+	p.Stamina += dist[2]
+	p.Luck += dist[3]
+	p.Hp += dist[4]
+	newammount = p.BaseAttack + p.SpecialAttack + p.Stamina + p.Hp + p.Luck
+	p.Level+= int((newammount - bammount) / 3)
+}
+
+
+func levelUp(world *World) {
+	for _, pStruct := range world.W.Players{
+		plevelUp(pStruct)
+	}
 }

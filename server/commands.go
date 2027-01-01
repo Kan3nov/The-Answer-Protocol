@@ -623,6 +623,8 @@ func take(p *worldcreater.Player, words []string, world *World) string {
 	if checkFloor(world){
 		s := fmt.Sprintf("CHAT GLOBAL floor %d now is open, let's discover the new world", world.W.Floor)
 		chatGlobal(p, strings.Split(s, " "), world)
+		s2 := fmt.Sprintf("CHAT GLOBAL [New story chapter] \n %s", world.W.STORY[world.W.Floor - 2].Script)
+		chatGlobal(p, strings.Split(s2, " "), world)
 	}
 	logInfo.Printf(`Player %s took the item "%s" in room: "%s"`, p.Name, itemID, p.Location)
 	return "OK taken=" + itemID
@@ -712,6 +714,8 @@ func fight(p *worldcreater.Player, words []string, world *World) string {
 			if checkFloor(world) {
 				s := fmt.Sprintf("CHAT GLOBAL floor %d now is open, let's discover the new world", world.W.Floor)
 				chatGlobal(p, strings.Split(s, " "), world)
+				s2 := fmt.Sprintf("CHAT GLOBAL[New story chapter]\n %s", world.W.STORY[world.W.Floor - 2].Script)
+				chatGlobal(p, strings.Split(s2, " "), world)
 			}
 		} else if player.Hp <= 0 {
 			logInfo.Printf("Player %s losed to NPC \"%s\"", p.Name, npc.Name)

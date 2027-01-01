@@ -79,6 +79,7 @@ type Config struct {
 	World   WorldConfig        `yaml:"world"`
 	Pschema PlayerSchema       `yaml:"pschema"`
 	Items   map[string]*Item   `yaml:"items"`
+	STORY   []Chapters         `yaml:"story"`
 	Players map[string]*Player `yaml:"-"`
 	Groups  map[string]*Group  `yaml:"-"`
 	Quests  map[string]*Quest  `yaml:"-"`
@@ -130,6 +131,10 @@ type NPC struct {
 	Dialogue    []string `yaml:"dialogue"`
 	Stats       NPCStats `yaml:"stats"`
 	Quests      []*Quest `yaml:"quests"`
+}
+
+type Chapters struct {
+	Script   string `yaml:"script"`
 }
 
 type NPCStats struct {

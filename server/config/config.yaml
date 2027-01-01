@@ -234,3 +234,7 @@ items:
     Usable: false
     enhancer: false
     rank: 1
+story:
+  - script: "the story become here and continue for ever"
+  - script: "the wolf from kashmeer stay eating at the riaver"
+  - script: "and that's it."

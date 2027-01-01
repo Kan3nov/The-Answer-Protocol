@@ -154,7 +154,7 @@ items:
   health_potion:
     name: "Health Potion"
     description: "A magical potion that restores 30 HP."
-    Usable: true
+    usable: true
     enhancer: false
     rank: 1
     effect:
@@ -163,7 +163,7 @@ items:
   greater_health_potion:
     name: "Greater Health Potion"
     description: "A powerful potion that restores 60 HP."
-    Usable: true
+    usable: true
     enhancer: false
     rank: 2
     effect:
@@ -172,7 +172,7 @@ items:
   iron_sword:
     name: "Iron Sword"
     description: "A reliable sword that increases your attack power."
-    Usable: true
+    usable: true
     enhancer: true
     rank: 1
     effect:
@@ -181,7 +181,7 @@ items:
   ancient_sword:
     name: "Ancient Sword"
     description: "A legendary sword containing ancient power."
-    Usable: true
+    usable: true
     enhancer: true
     rank: 5
     effect:
@@ -190,7 +190,7 @@ items:
   stamina_elixir:
     name: "Stamina Elixir"
     description: "Temporarily increases your stamina by 50 percent."
-    Usable: true
+    usable: true
     enhancer: false
     rank: 2
     effect:
@@ -200,7 +200,7 @@ items:
     bound: "quest_001"
     name: "herb"
     description: "A common medicinal plant found in forests."
-    Usable: true
+    usable: true
     enhancer: false
     rank: 1
     effect:
@@ -210,28 +210,28 @@ items:
     bound: ""
     name: "Iron Ore"
     description: "A piece of iron ore that can be used by blacksmiths."
-    Usable: true
+    usable: true
     enhancer: false
     rank: 1
   rare_crystal:
     bound: ""
     name: "Rare Crystal"
     description: "A mysterious crystal containing magical energy."
-    Usable: true
+    usable: true
     enhancer: false
     rank: 3
   gold_coin:
     bound: ""
     name: "Gold Coin"
     description: "Currency used throughout the kingdom."
-    Usable: true
+    usable: true
     enhancer: false
     rank: 1
   elegant_key:
     bound: ""
     name: "elegant key"
     description: "Key to all mysteries"
-    Usable: false
+    usable: false
     enhancer: false
     rank: 1
 story:

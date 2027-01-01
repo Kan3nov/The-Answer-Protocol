@@ -534,7 +534,7 @@ func getQuest(p *worldcreater.Player, words []string, world *World) string {
 			for npcName, npcStruct := range locStruct.Npcs {
 				if npcName == words[1] {
 					for _, aviQuest := range npcStruct.Quests {
-						if aviQuest.Status == "available" {
+						if aviQuest.Status == "available" && aviQuest.Floor <= world.W.Floor {
 							data := Quest{
 								QuestID:     aviQuest.QuestID,
 								Description: aviQuest.Description,

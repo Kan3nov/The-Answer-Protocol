@@ -29,7 +29,7 @@ world:
             - quest_id: "quest_001"
               status: "available"
               qtype: "collect"
-              floor: 1
+              floor: 2
               description: "Get a herb to craft a medicine for the king."
               target: "herb"
               required: 1

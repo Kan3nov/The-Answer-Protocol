@@ -13,11 +13,13 @@ func CheckQuest(p *worldcreater.Player, world *World, act Action) bool {
 	case worldcreater.Defeat:
 		if act.Status == true {
 			p.CurrentQuest.Progress++
+			logInfo.Printf("Quest %s progess increased", p.CurrentQuest.QuestID)
 			if p.CurrentQuest.Required == p.CurrentQuest.Progress {
 				p.CurrentQuest.Status = worldcreater.QuestCompleted
 				for _, reward := range p.CurrentQuest.Reward {
 					p.Inventory = append(p.Inventory, world.W.Items[reward])
 				}
+				logInfo.Printf("Quest %s has been completed", p.CurrentQuest.QuestID)
 				p.CurrentQuest = nil
 				return true
 			}

@@ -46,14 +46,15 @@ func useItem(words []string, p *worldcreater.Player, npc *worldcreater.NPC) stri
 	return "item corrupted"
 }
 
-func handleFightCmd(words []string, p *worldcreater.Player, npc *worldcreater.NPC) string {
+func handleFightCmd(words []string, p *worldcreater.Player, npc *worldcreater.NPC, world *World) (string, bool) {
 	first := strings.ToUpper(words[0])
 	var damageInflected string
 	var damageTaken string
+	turn_ended := true
 	switch first {
 	case "CRITICAL":
 		if len(words) != 2 {
-			return Errors["INVALID_ARGS"]
+			return Errors["INVALID_ARGS"], false
 		}
 		second := strings.ToUpper(words[1])
 		switch second {
@@ -61,7 +62,7 @@ func handleFightCmd(words []string, p *worldcreater.Player, npc *worldcreater.NP
 			var damage int
 			var crit bool
 			if p.Stamina < 1 {
-				return Errors["INSUFFICIENT_STAMINA"]
+				return Errors["INSUFFICIENT_STAMINA"], false
 			}
 			p.Stamina -= 1
 			chance := rand.Float64()
@@ -82,7 +83,7 @@ func handleFightCmd(words []string, p *worldcreater.Player, npc *worldcreater.NP
 			var damage int
 			var crit bool
 			if p.Stamina < 2 {
-				return Errors["INSUFFICIENT_STAMINA"]
+				return Errors["INSUFFICIENT_STAMINA"], false
 			}
 			p.Stamina -= 2
 			chance := rand.Float64()
@@ -102,47 +103,50 @@ func handleFightCmd(words []string, p *worldcreater.Player, npc *worldcreater.NP
 		}
 	case "BASEATTACK":
 		if len(words) != 1 {
-			return Errors["INVALID_ARGS"]
+			return Errors["INVALID_ARGS"], false
 		}
 		if p.Stamina < 1 {
-			return Errors["INSUFFICIENT_STAMINA"]
+			return Errors["INSUFFICIENT_STAMINA"], false
 		}
 		p.Stamina -= 1
 		npc.Stats.HP -= p.BaseAttack
 		damageInflected = "Base attack succeeded. Damage inflected:  " + fmt.Sprintf("%d", p.BaseAttack)
 	case "SPECIALATTACK":
 		if len(words) != 1 {
-			return Errors["INVALID_ARGS"]
+			return Errors["INVALID_ARGS"], false
 		}
 		if p.Stamina < 2 {
-			return Errors["INSUFFICIENT_STAMINA"]
+			return Errors["INSUFFICIENT_STAMINA"], false
 		}
 		p.Stamina -= 2
 		npc.Stats.HP -= p.SpecialAttack
 		damageInflected = "Base attack succeeded. Damage inflected:  " + fmt.Sprintf("%d", p.SpecialAttack)
 	case "USE":
 		if len(words) != 2 {
-			return Errors["INVALID_ARGS"]
+			return Errors["INVALID_ARGS"], false
 		}
-		damageInflected = useItem(words, p, npc)
+		return useItem(words, p, npc), false
 	case "FLEE":
 		if len(words) == 1 {
 			p.Hp = 0
 			npc.Stats.HP = 0
-			return "Fleed successfully, meow meow!"
+			return "Fleed successfully, meow meow!", false
 		}
+	case "STATUS":
+		return fmt.Sprintf("=========Player stats\nHP: %d\nBaseattack Damage: %d\nSpecialattack Damage: %d\n=========Enemy stats\nHP:%d\nDamage: %d", p.Hp, p.BaseAttack, p.SpecialAttack, npc.Stats.HP, npc.Stats.Damage), false
+
+	case "INVENTORY":
+		return inventory(p, words, world), false
 	default:
-		return Errors["INVALID_CMD"]
+		return Errors["INVALID_CMD"], false
 	}
-	if first != "USE" {
-		p.Hp -= npc.Stats.Damage
-		damageTaken = fmt.Sprintf("Taken %d damage from %s.", npc.Stats.Damage, npc.Name)
-	}
+	p.Hp -= npc.Stats.Damage
+	damageTaken = fmt.Sprintf("Taken %d damage from %s.", npc.Stats.Damage, npc.Name)
 	var s string
 	if damageTaken != "" {
 		s = damageInflected + "\n" + damageTaken + "\nTurn Ended"
 	} else {
 		s = damageInflected
 	}
-	return s
+	return s, turn_ended
 }

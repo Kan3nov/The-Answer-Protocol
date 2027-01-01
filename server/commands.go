@@ -3,6 +3,7 @@ package server
 import (
 	"bufio"
 	"encoding/json"
+	"sync"
 	"time"
 
 	"fmt"
@@ -79,6 +80,7 @@ func connect(p *worldcreater.Player, words []string, world *World) string {
 	p.Hp = world.W.Pschema.Hp
 	p.Luck = world.W.Pschema.Luck
 	p.Stamina = world.W.Pschema.Stamina
+	sendEvent(p, "EVT STATS players="+fmt.Sprintf("%d", len(world.W.Players)), world, "global")
 	return "OK connected"
 }
 
@@ -192,7 +194,9 @@ func move(p *worldcreater.Player, words []string, world *World) string {
 		new_room.Players = append(new_room.Players, p.Name)
 		world.W.World.Locations[new_room_title] = new_room
 		world.W.World.Locations[old_room_title] = old_room
+		sendEvent(p, "EVT ROOM PRESENCE LEAVE "+p.Name, world, "room")
 		p.Location = new_room_title
+		sendEvent(p, "EVT ROOM PRESENCE ENTER "+p.Name, world, "room")
 		return "OK room=" + new_room_title
 	}
 }
@@ -249,6 +253,9 @@ func groupJoin(p *worldcreater.Player, words []string, world *World) string {
 		group := world.W.Groups[groupName]
 		group.Players = append(group.Players, p.Name)
 		p.Group = groupName
+		sendEvent(p,
+			fmt.Sprintf("EVT GROUP JOIN %s", p.Name),
+			world, "group")
 		return fmt.Sprintf("OK group=%s", groupName)
 	}
 }
@@ -265,6 +272,9 @@ func groupInvite(p *worldcreater.Player, words []string, world *World) string {
 	} else {
 		player := world.W.Players[playerName]
 		player.GroupInvites = append(player.GroupInvites, p.Group)
+		sendEvent(player,
+			fmt.Sprintf("EVT GROUP INVITE [%s] from %s", p.Group, p.Name),
+			world, "player")
 		return "OK"
 	}
 }
@@ -277,6 +287,9 @@ func groupLeave(p *worldcreater.Player, words []string, world *World) string {
 	} else if p.Group == "" {
 		return Errors["NOT_IN_GROUP"]
 	} else {
+		sendEvent(p,
+			fmt.Sprintf("EVT GROUP LEAVE %s", p.Name),
+			world, "group")
 		group := world.W.Groups[p.Group]
 		group.Players = slices.DeleteFunc(group.Players, func(name string) bool {
 			return name == p.Name
@@ -321,19 +334,56 @@ func chatManage(p *worldcreater.Player, words []string, world *World) string {
 	}
 }
 
+func sendEvent(p *worldcreater.Player, event string, world *World, scope string) {
+	var wg sync.WaitGroup
+	switch scope {
+	case "global":
+		players := world.W.Players
+		fmt.Println(slices.Collect(maps.Keys(players)))
+		for _, player := range players {
+			wg.Go(func() { sendMsg(player.Con, "event", event) })
+		}
+	case "group":
+		if p.Group == "" {
+			return
+		}
+		players := world.W.Players
+		group := world.W.Groups[p.Group]
+		for _, player := range players {
+			if slices.Contains(group.Players, player.Name) {
+				wg.Go(func() { sendMsg(player.Con, "event", event) })
+			}
+		}
+	case "room":
+		players := world.W.Players
+		room := world.W.World.Locations[p.Location]
+		for _, player := range players {
+			if slices.Contains(room.Players, p.Name) {
+				wg.Go(func() { sendMsg(player.Con, "event", event) })
+			}
+		}
+	case "player":
+		wg.Go(func() { sendMsg(p.Con, "event", event) })
+	}
+	wg.Wait()
+}
+
 func chatGlobal(p *worldcreater.Player, words []string, world *World) string {
+	var wg sync.WaitGroup
 	world.Mutex.Lock()
 	defer world.Mutex.Unlock()
 	players := world.W.Players
 	fmt.Println(slices.Collect(maps.Keys(players)))
 	for _, player := range players {
-		message := fmt.Sprintf("[GLOBAL] %s: %s", p.Name, strings.Join(words[2:], " "))
-		go sendMsg(player.Con, "event", message)
+		message := fmt.Sprintf("EVT GLOBAL CHAT [%s]: %s", p.Name, strings.Join(words[2:], " "))
+		wg.Go(func() { sendMsg(player.Con, "event", message) })
 	}
+	wg.Wait()
 	return "OK"
 }
 
 func chatGroup(p *worldcreater.Player, words []string, world *World) string {
+	var wg sync.WaitGroup
 	world.Mutex.Lock()
 	defer world.Mutex.Unlock()
 	if p.Group == "" {
@@ -343,24 +393,27 @@ func chatGroup(p *worldcreater.Player, words []string, world *World) string {
 	group := world.W.Groups[p.Group]
 	for _, player := range players {
 		if slices.Contains(group.Players, player.Name) {
-			message := fmt.Sprintf("[GROUP=%s] %s: %s", p.Group, p.Name, strings.Join(words[2:], " "))
-			go sendMsg(player.Con, "event", message)
+			message := fmt.Sprintf("EVT GROUP CHAT [%s]: %s", p.Name, strings.Join(words[2:], " "))
+			wg.Go(func() { sendMsg(player.Con, "event", message) })
 		}
 	}
+	wg.Wait()
 	return "OK"
 }
 
 func chatRoom(p *worldcreater.Player, words []string, world *World) string {
+	var wg sync.WaitGroup
 	world.Mutex.Lock()
 	defer world.Mutex.Unlock()
 	players := world.W.Players
 	room := world.W.World.Locations[p.Location]
 	for _, player := range players {
 		if slices.Contains(room.Players, p.Name) {
-			message := fmt.Sprintf("[ROOM=%s] %s: %s", room.Name, p.Name, strings.Join(words[2:], " "))
-			go sendMsg(player.Con, "event", message)
+			message := fmt.Sprintf("EVT ROOM CHAT [%s]: %s", p.Name, strings.Join(words[2:], " "))
+			wg.Go(func() { sendMsg(player.Con, "event", message) })
 		}
 	}
+	wg.Wait()
 	return "OK"
 }
 
@@ -402,7 +455,8 @@ func Talk(p *worldcreater.Player, words []string, world *World) string {
 		if locName == p.Location {
 			for npc, npcValue := range value.Npcs {
 				if npc == words[1] {
-					return strings.Join(npcValue.Dialogue, ",")
+					logInfo.Printf(`Player %s talked to NPC "%s"`, p.Name, npc)
+					return strings.Join(npcValue.Dialogue, "\n>")
 				}
 			}
 			return Errors["NPC_NOT_FOUND"]
@@ -473,6 +527,7 @@ func getQuest(p *worldcreater.Player, words []string, world *World) string {
 							p.CurrentQuest = aviQuest
 							aviQuest.Status = "active"
 							result, _ := json.MarshalIndent(data, "", "    ")
+							logInfo.Printf(`Player %s took a quest from "%s"`, p.Name, npcName)
 							return "OK " + string(result)
 						}
 					}
@@ -548,6 +603,7 @@ func take(p *worldcreater.Player, words []string, world *World) string {
 		s := fmt.Sprintf("CHAT GLOBAL %s completed %s quest successfully", p.Name, questID)
 		chatGlobal(p, strings.Split(s, " "), world)
 	}
+	logInfo.Printf(`Player %s took the item "%s" in room: "%s"`, p.Name, itemID, p.Location)
 	return "OK taken=" + itemID
 }
 
@@ -576,6 +632,7 @@ func drop(p *worldcreater.Player, words []string, world *World) string {
 	room.Items = append(room.Items, itemID)
 	p.Inventory = slices.Delete(p.Inventory, itemIndex, itemIndex+1)
 	world.W.World.Locations[roomID] = room
+	logInfo.Printf(`Player %s dropped the item "%s" in room: "%s"`, p.Name, itemID, p.Location)
 	return "OK dropped=" + itemID
 }
 
@@ -611,6 +668,7 @@ func fight(p *worldcreater.Player, words []string, world *World) string {
 	}
 	msgReceiver := MsgReceiver{bufio.NewReader(p.Con), p.Con}
 	sendMsg(p.Con, "response", "Entered a fight with "+npc.Name)
+	logInfo.Printf(`Player %s began a fight session with "%s"`, p.Name, npc.Name)
 	for {
 		msg, _ := ReceiveMsg(msgReceiver)
 		if strings.TrimSpace(msg.Type) == "ping" {
@@ -618,20 +676,26 @@ func fight(p *worldcreater.Player, words []string, world *World) string {
 			continue
 		}
 		words := split(msg.Body)
-		turn_info := handleFightCmd(words, &player, &npc)
+		turn_info, turn_ended := handleFightCmd(words, &player, &npc, world)
 		result := ""
 		if npc.Stats.HP <= 0 && player.Hp <= 0 {
 			result = "It's a draw!!"
+			logInfo.Printf("Player %s drew with NPC \"%s\"", p.Name, npc.Name)
 		} else if npc.Stats.HP <= 0 {
 			result = "You win! " + npc.Name + " has been defeated"
-			CheckQuest(p, world, Action{worldcreater.Defeat, npc.Name, true})
+			logInfo.Printf("Player %s won over NPC \"%s\"", p.Name, npc.Name)
+			if CheckQuest(p, world, Action{worldcreater.Defeat, npc.Name, true}) {
+				eventMsg := fmt.Sprintf("CHAT GLOBAL %s has completed the quest: %s", p.Name, p.CurrentQuest.QuestID)
+				chatGlobal(p, split(eventMsg), world)
+			}
 		} else if player.Hp <= 0 {
+			logInfo.Printf("Player %s losed to NPC \"%s\"", p.Name, npc.Name)
 			result = "You lose"
 		}
 		if result != "" {
 			return turn_info + "\nResult: " + result
 		}
-		if strings.ToUpper(words[0]) != "USE" {
+		if turn_ended {
 			player.Stamina += 1
 		}
 		sendMsg(p.Con, "response", turn_info)

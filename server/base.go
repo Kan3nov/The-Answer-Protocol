@@ -1,11 +1,13 @@
-// Manage TCP connections and send commands to the game logic
 package server
 
 import (
 	"bufio"
 	"encoding/json"
 	"fmt"
+	"io"
+	"log"
 	"net"
+	"os"
 	"strings"
 	"sync"
 	"time"
@@ -36,6 +38,17 @@ type World struct {
 
 var commands = []string{"CONNECT", "LOOK", "MOVE", "CHAT", "TAKE", "DROP", "INVENTORY", "TALK",
 	"ATTACK", "STATUS", "QUEST", "QUESTS", "WHO", "GROUP", "QUIT", "FIGHT"}
+
+var logInfo *log.Logger
+var logWarn *log.Logger
+var logErr *log.Logger
+
+func initLogs() {
+	logfile, _ := os.Create("tap.log")
+	logInfo = log.New(logfile, "[INFO]", log.Ltime)
+	logWarn = log.New(logfile, "[WARN]", log.Ltime)
+	logErr = log.New(logfile, "[ERRO]", log.Ltime)
+}
 
 func is_cmd(s string) bool {
 	for _, cmd := range commands {
@@ -101,6 +114,7 @@ func sendMsg(con net.Conn, Type, Body string) {
 	if err != nil {
 		responseJson = []byte("Error creating json server message" + Body + ".\n" + err.Error())
 	}
+	logInfo.Printf("Server response to client %s: %s\n", con.RemoteAddr(), string(responseJson))
 	fmt.Fprint(con, string(responseJson)+"\n")
 }
 
@@ -124,19 +138,23 @@ func handleConnection(con net.Conn, slots <-chan struct{}, world *World) {
 	msgReceiver := MsgReceiver{bufio.NewReader(con), con}
 	con.SetReadDeadline(time.Now().Add(15 * time.Second))
 	sendMsg(con, "response", "OK hello proto=1")
-	fmt.Printf("Client %s connected \n", con.RemoteAddr().String())
+	logInfo.Printf("Client %s connected\n", con.RemoteAddr().String())
 	for {
 		var err error
 		for {
 			msg, err = ReceiveMsg(msgReceiver)
 			if err != nil {
 				if netErr, ok := err.(net.Error); ok && netErr.Timeout() {
-					fmt.Println("Client heartbeat timeout:", con.RemoteAddr())
+					logErr.Printf("Client %s disconnected due to heartbeat timeout.\n", con.RemoteAddr())
+				} else if netErr == io.EOF {
+					logErr.Printf("Client %s disconnected abruptly.\n", con.RemoteAddr())
 				} else {
-					fmt.Printf("Client %s disconnected abruptly.\nError: %s\n", con.RemoteAddr(), err)
+					logErr.Printf("Client %s disconnected abruptly.\nError: %s", con.RemoteAddr(), err)
 				}
 				quit(&p, []string{"quit"}, world)
 				return
+			} else if msg.Type != "ping" {
+				logInfo.Printf("Client [ip: %s] [name: %s] [cmd: %s]", con.RemoteAddr(), p.Name, msg.Body)
 			}
 			if strings.TrimSpace(msg.Type) == "ping" {
 				con.SetReadDeadline(time.Now().Add(15 * time.Second))
@@ -150,13 +168,14 @@ func handleConnection(con net.Conn, slots <-chan struct{}, world *World) {
 		}
 		sendMsg(con, "response", responseBody)
 		if responseBody == "OK bye" {
-			fmt.Printf("Client %s disconnected \n", con.RemoteAddr().String())
+			logInfo.Printf("Client %s disconnected gracefully\n", con.RemoteAddr().String())
 			break
 		}
 	}
 }
 
 func StartServer(port int, clientCap int, config *worldcreater.Config) (err error) {
+	initLogs()
 	if clientCap < 1 {
 		return fmt.Errorf("client capacity must be positive")
 	}
@@ -167,13 +186,13 @@ func StartServer(port int, clientCap int, config *worldcreater.Config) (err erro
 	}
 	world := World{config, sync.Mutex{}}
 	defer listener.Close()
-	fmt.Println("Server is up and running...")
+	logInfo.Println("Server is up and running...")
 	for {
 		slots <- struct{}{}
 		clientCon, err := listener.Accept()
 		if err != nil {
 			<-slots
-			fmt.Println(err)
+			logErr.Println((err))
 			continue
 		}
 		go handleConnection(clientCon, slots, &world)

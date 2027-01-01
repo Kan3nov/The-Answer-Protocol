@@ -1,0 +1,18 @@
+[INFO]11:30:33 Server is up and running...
+[INFO]11:31:03 Server response to client 127.0.0.1:58037: {"Type":"response","Body":"OK hello proto=1"}
+[INFO]11:31:03 Client 127.0.0.1:58037 connected
+[INFO]11:31:08 Client [ip: 127.0.0.1:58037] [name: ] [cmd: ]
+[INFO]11:31:13 Client [ip: 127.0.0.1:58037] [name: ] [cmd: ]
+[INFO]11:31:18 Client [ip: 127.0.0.1:58037] [name: ] [cmd: ]
+[INFO]11:31:22 Client [ip: 127.0.0.1:58037] [name: ] [cmd: connect dodo]
+[INFO]11:31:22 Server response to client 127.0.0.1:58037: {"Type":"event","Body":"EVT STATS players=1"}
+[INFO]11:31:22 Server response to client 127.0.0.1:58037: {"Type":"response","Body":"OK connected"}
+[INFO]11:31:23 Client [ip: 127.0.0.1:58037] [name: dodo] [cmd: ]
+[INFO]11:31:28 Client [ip: 127.0.0.1:58037] [name: dodo] [cmd: ]
+[INFO]11:31:33 Client [ip: 127.0.0.1:58037] [name: dodo] [cmd: ]
+[INFO]11:31:38 Client [ip: 127.0.0.1:58037] [name: dodo] [cmd: ]
+[INFO]11:31:43 Client [ip: 127.0.0.1:58037] [name: dodo] [cmd: ]
+[INFO]11:31:48 Client [ip: 127.0.0.1:58037] [name: dodo] [cmd: ]
+[INFO]11:31:53 Client [ip: 127.0.0.1:58037] [name: dodo] [cmd: ]
+[INFO]11:31:58 Client [ip: 127.0.0.1:58037] [name: dodo] [cmd: ]
+[INFO]11:32:03 Client [ip: 127.0.0.1:58037] [name: dodo] [cmd: ]

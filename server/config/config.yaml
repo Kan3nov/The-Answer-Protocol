@@ -65,9 +65,9 @@ world:
           kind: "quest_giver"
           description: "A humble fishy man with several dark commodities"
           dialogue:
-            - "Not all what shines is treasure, traveller"
-            - "In the deepest bottom of the abyss, you could find the most valuable pearl"
-            - "To give you the key for your questions, kill 2 wolves in this forest"
+            - "Not all what shines is treasure, traveller."
+            - "In the deepest bottom of the abyss, you could find the most valuable pearl."
+            - "To give you the key for your questions, kill 2 wolves in this forest."
           quests:
             - quest_id: "quest_002"
               status: "available"
@@ -190,7 +190,7 @@ items:
       value: 50
   herb:
     bound: "quest_001"
-    name: "Healing Herb"
+    name: "herb"
     description: "A common medicinal plant found in forests."
     Usable: true
     enhancer: false

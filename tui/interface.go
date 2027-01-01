@@ -189,6 +189,22 @@ func initialModel(con *client.ConMutex) model {
 		item{"CHAT ROOM", "Send a message to current room scope"},
 		item{"CHAT GROUP", "Send a message to current group scope"},
 		item{"CONNECT", "connect to the server"},
+		item{"LOOK", "Retrieve current room state"},
+		item{"MOVE", "Move player to adjacent room"},
+		item{"QUIT", "Gracefully terminate connection"},
+		item{"WHO", "Query total player count"},
+		item{"GROUP CREATE", "Create a new player groupt"},
+		item{"GROUP INVITE", "Invite player to current group"},
+		item{"GROUP JOIN", "Join an existing group"},
+		item{"GROUP LEAVE", "Leave current group"},
+		item{"TAKE", "Acquire item from current room"},
+		item{"DROP", "Release item to current room"},
+		item{"INVENTORY", "List player's current items"},
+		item{"TALK", "Interact with non-player character"},
+		item{"FIGHT", "Initiate combat with an enemy NPC"},
+		item{"STATUS", "Get player's current health and combat status"},
+		item{"QUEST", "Request quest from quest-giver NPC"},
+		item{"QUESTS", "List all player's active and completed quests"},
 	}
 	l := list.New(items, list.NewDefaultDelegate(), 0, 0)
 	l.Title = "Command Index"

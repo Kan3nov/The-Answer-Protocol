@@ -184,6 +184,14 @@ func move(p *worldcreater.Player, words []string, world *World) string {
 	directions := []string{"north", "south", "east", "west"}
 	old_room := world.W.World.Locations[p.Location]
 	old_room_title := p.Location
+	location := world.W.World.Locations[p.Location]
+	aviLocation := make(map[string]string)
+	for locDir, locName := range location.Exits {
+		if world.W.World.Locations[locName].Floor <= world.W.Floor {
+			aviLocation[locDir] = locName
+		}
+	}
+	keys := slices.Collect(maps.Keys(aviLocation))
 	if !p.Is_connected {
 		return Errors["USER_NOT_CONNECTED"]
 	} else if len(words) != 2 {
@@ -191,6 +199,8 @@ func move(p *worldcreater.Player, words []string, world *World) string {
 	} else if dir := strings.ToLower(words[1]); !slices.Contains(directions, dir) {
 		return Errors["INVALID_DIR"]
 	} else if _, ok := old_room.Exits[dir]; !ok {
+		return Errors["NO_EXIT"]
+	} else if !slices.Contains(keys, dir){
 		return Errors["NO_EXIT"]
 	} else {
 		new_room_title := old_room.Exits[strings.ToLower(dir)]

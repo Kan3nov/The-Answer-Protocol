@@ -165,8 +165,15 @@ func look(p *worldcreater.Player, words []string, world *World) string {
 			avItems = append(avItems, item)
 		}
 	}
+	aviLocation := make(map[string]string)
+	for locDir, locName := range location.Exits {
+		if world.W.World.Locations[locName].Floor <= world.W.Floor {
+			aviLocation[locDir] = locName
+		}
+	}
 	new_loc := makeAbrevLoc(location)
 	new_loc.Items = avItems
+	new_loc.Exits = aviLocation
 	loc_info, _ := json.MarshalIndent(new_loc, "", "    ")
 	return "OK " + string(loc_info)
 }
@@ -177,6 +184,14 @@ func move(p *worldcreater.Player, words []string, world *World) string {
 	directions := []string{"north", "south", "east", "west"}
 	old_room := world.W.World.Locations[p.Location]
 	old_room_title := p.Location
+	location := world.W.World.Locations[p.Location]
+	aviLocation := make(map[string]string)
+	for locDir, locName := range location.Exits {
+		if world.W.World.Locations[locName].Floor <= world.W.Floor {
+			aviLocation[locDir] = locName
+		}
+	}
+	keys := slices.Collect(maps.Keys(aviLocation))
 	if !p.Is_connected {
 		return Errors["USER_NOT_CONNECTED"]
 	} else if len(words) != 2 {
@@ -184,6 +199,8 @@ func move(p *worldcreater.Player, words []string, world *World) string {
 	} else if dir := strings.ToLower(words[1]); !slices.Contains(directions, dir) {
 		return Errors["INVALID_DIR"]
 	} else if _, ok := old_room.Exits[dir]; !ok {
+		return Errors["NO_EXIT"]
+	} else if !slices.Contains(keys, dir){
 		return Errors["NO_EXIT"]
 	} else {
 		new_room_title := old_room.Exits[strings.ToLower(dir)]
@@ -517,7 +534,7 @@ func getQuest(p *worldcreater.Player, words []string, world *World) string {
 			for npcName, npcStruct := range locStruct.Npcs {
 				if npcName == words[1] {
 					for _, aviQuest := range npcStruct.Quests {
-						if aviQuest.Status == "available" {
+						if aviQuest.Status == "available" && aviQuest.Floor <= world.W.Floor {
 							data := Quest{
 								QuestID:     aviQuest.QuestID,
 								Description: aviQuest.Description,

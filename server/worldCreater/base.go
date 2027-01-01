@@ -82,11 +82,13 @@ type Config struct {
 	Players map[string]*Player `yaml:"-"`
 	Groups  map[string]*Group  `yaml:"-"`
 	Quests  map[string]*Quest  `yaml:"-"`
+	Floor   int
 }
 
 type Quest struct {
 	QuestID     string      `yaml:"quest_id"`
 	Status      QuestStatus `yaml:"status"`
+	Floor       int         `yaml:"floor"`
 	Qtype       QuestType   `yaml:"qtype"`
 	Description string      `yaml:"description"`
 	Target      string      `yaml:"target"`
@@ -102,6 +104,7 @@ type WorldConfig struct {
 type Location struct {
 	Name        string            `yaml:"name"`
 	Description string            `yaml:"description"`
+	Floor       int               `yaml:"floor"`
 	Exits       map[string]string `yaml:"exits"`
 	Npcs        map[string]*NPC   `yaml:"npcs"`
 	Items       []string          `yaml:"items"`
@@ -152,6 +155,7 @@ func LoadConfig(path string) (*Config, error) {
 	config.Players = make(map[string]*Player)
 	config.Groups = make(map[string]*Group)
 	config.Quests = make(map[string]*Quest)
+	config.Floor = 1
 	for _, location := range config.World.Locations {
 		for _, npc := range location.Npcs {
 			for _, quest := range npc.Quests {

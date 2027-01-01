@@ -165,8 +165,15 @@ func look(p *worldcreater.Player, words []string, world *World) string {
 			avItems = append(avItems, item)
 		}
 	}
+	aviLocation := make(map[string]string)
+	for locDir, locName := range location.Exits {
+		if world.W.World.Locations[locName].Floor <= world.W.Floor {
+			aviLocation[locDir] = locName
+		}
+	}
 	new_loc := makeAbrevLoc(location)
 	new_loc.Items = avItems
+	new_loc.Exits = aviLocation
 	loc_info, _ := json.MarshalIndent(new_loc, "", "    ")
 	return "OK " + string(loc_info)
 }

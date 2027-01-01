@@ -23,8 +23,13 @@ profile.cov
 # Go workspace file
 go.work
 go.work.sum
+*.log
+tap.log
 # env file
 .env
 # Editor/IDE
 # .idea/
 # .vscode/
+
+*.log
+

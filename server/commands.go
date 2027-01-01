@@ -620,6 +620,10 @@ func take(p *worldcreater.Player, words []string, world *World) string {
 		s := fmt.Sprintf("CHAT GLOBAL %s completed %s quest successfully", p.Name, questID)
 		chatGlobal(p, strings.Split(s, " "), world)
 	}
+	if checkFloor(p, world){
+		s := fmt.Sprintf("CHAT GLOBAL floor %d now is open, let's discover the new world", world.W.Floor)
+		chatGlobal(p, strings.Split(s, " "), world)
+	}
 	logInfo.Printf(`Player %s took the item "%s" in room: "%s"`, p.Name, itemID, p.Location)
 	return "OK taken=" + itemID
 }

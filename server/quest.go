@@ -37,3 +37,18 @@ func CheckQuest(p *worldcreater.Player, world *World, act Action) bool {
 	}
 	return false
 }
+
+func checkFloor(p *worldcreater.Player, world *World) bool{
+	floorFinish := true
+	for _, quest := range world.W.Quests {
+		if quest.Floor == world.W.Floor && quest.Status != worldcreater.QuestCompleted {
+			floorFinish = false
+			break
+		}
+	}
+	if floorFinish {
+		world.W.Floor++
+		return true
+	}
+	return false
+}

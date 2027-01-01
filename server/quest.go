@@ -5,8 +5,9 @@ import (
 )
 
 func CheckQuest(p *worldcreater.Player, world *World, act Action) bool {
-
-	if act.Name != p.CurrentQuest.Target {
+	if p.CurrentQuest == nil {
+		return false
+	} else if act.Name != p.CurrentQuest.Target {
 		return false
 	}
 	switch act.Qtype {

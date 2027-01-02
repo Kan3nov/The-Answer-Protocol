@@ -1,10 +1,8 @@
 package server
 
 import (
-	"bufio"
 	"encoding/json"
 	"sync"
-	"time"
 
 	"fmt"
 	"maps"
@@ -58,6 +56,23 @@ var Errors = map[string]string{
 	"ACTIVE_QUEST":          "ERR 902 PLAYER HAS ACTIVE QUEST",
 }
 
+func initPlayer(p *worldcreater.Player, words []string, world *World) {
+	p.Name = words[1]
+	p.Is_connected = true
+	location := world.W.World.Locations["start"]
+	location.Players = append(location.Players, p.Name)
+	world.W.World.Locations["start"] = location
+	world.W.Players[p.Name] = p
+	p.Location = "start"
+	p.BaseAttack = world.W.Pschema.BaseAttack
+	p.SpecialAttack = world.W.Pschema.SpecialAttack
+	p.BaseHp = world.W.Pschema.Hp
+	p.Hp = p.BaseHp
+	p.Luck = world.W.Pschema.Luck
+	p.BaseStamina = world.W.Pschema.Stamina
+	p.Stamina = p.BaseStamina
+}
+
 func connect(p *worldcreater.Player, words []string, world *World) string {
 	world.Mutex.Lock()
 	defer world.Mutex.Unlock()
@@ -68,18 +83,7 @@ func connect(p *worldcreater.Player, words []string, world *World) string {
 	} else if p.Name != "" {
 		return Errors["ALREADY_CONNECTED"]
 	}
-	p.Name = words[1]
-	p.Is_connected = true
-	location := world.W.World.Locations["start"]
-	location.Players = append(location.Players, p.Name)
-	world.W.World.Locations["start"] = location
-	world.W.Players[p.Name] = p
-	p.Location = "start"
-	p.BaseAttack = world.W.Pschema.BaseAttack
-	p.SpecialAttack = world.W.Pschema.SpecialAttack
-	p.Hp = world.W.Pschema.Hp
-	p.Luck = world.W.Pschema.Luck
-	p.Stamina = world.W.Pschema.Stamina
+	initPlayer(p, words, world)
 	sendEvent(p, "EVT STATS players="+fmt.Sprintf("%d", len(world.W.Players)), world, "global")
 	return "OK connected"
 }
@@ -672,64 +676,26 @@ func dropAllItems(p *worldcreater.Player, room *worldcreater.Location) {
 }
 
 func fight(p *worldcreater.Player, words []string, world *World) string {
+	var npc *worldcreater.NPC
 	if !p.Is_connected {
 		return Errors["USER_NOT_CONNECTED"]
-	}
-	var npc worldcreater.NPC
-	var player worldcreater.Player = *p
-	location := world.W.World.Locations[p.Location]
-	if len(words) != 2 {
+	} else if len(words) != 2 {
 		return Errors["INVALID_ARGS"]
 	}
+	location := world.W.World.Locations[p.Location]
 	for npcName, npcStruct := range location.Npcs {
 		if npcName == words[1] {
-			npc = *npcStruct
+			npc = npcStruct
 		}
 	}
-	if npc.Name == "" {
+	if npc == nil {
 		return Errors["NPC_NOT_FOUND"]
-	}
-	if npc.Kind != worldcreater.Enemy {
+	} else if npc.Kind != worldcreater.Enemy {
 		return Errors["UNFIGHTABLE_NPC"]
 	}
-	msgReceiver := MsgReceiver{bufio.NewReader(p.Con), p.Con}
-	sendMsg(p.Con, "response", "Entered a fight with "+npc.Name)
+	npc.Stats.CurHp = npc.Stats.BaseHp
 	logInfo.Printf(`Player %s began a fight session with "%s"`, p.Name, npc.Name)
-	for {
-		msg, _ := ReceiveMsg(msgReceiver)
-		if strings.TrimSpace(msg.Type) == "ping" {
-			p.Con.SetReadDeadline(time.Now().Add(15 * time.Second))
-			continue
-		}
-		words := split(msg.Body)
-		turn_info, turn_ended := handleFightCmd(words, &player, &npc, world)
-		result := ""
-		if npc.Stats.HP <= 0 && player.Hp <= 0 {
-			result = "It's a draw!!"
-			logInfo.Printf("Player %s drew with NPC \"%s\"", p.Name, npc.Name)
-		} else if npc.Stats.HP <= 0 {
-			result = "You win! " + npc.Name + " has been defeated"
-			logInfo.Printf("Player %s won over NPC \"%s\"", p.Name, npc.Name)
-			if CheckQuest(p, world, Action{worldcreater.Defeat, npc.Name, true}) {
-				eventMsg := fmt.Sprintf("CHAT GLOBAL %s has completed the quest: %s", p.Name, p.CurrentQuest.QuestID)
-				chatGlobal(p, split(eventMsg), world)
-			}
-			if checkFloor(world) {
-				s := fmt.Sprintf("CHAT GLOBAL floor %d now is open, let's discover the new world", world.W.Floor)
-				chatGlobal(p, strings.Split(s, " "), world)
-				s2 := fmt.Sprintf("CHAT GLOBAL[New story chapter]\n %s", world.W.STORY[world.W.Floor-2].Script)
-				chatGlobal(p, strings.Split(s2, " "), world)
-			}
-		} else if player.Hp <= 0 {
-			logInfo.Printf("Player %s losed to NPC \"%s\"", p.Name, npc.Name)
-			result = "You lose"
-		}
-		if result != "" {
-			return turn_info + "\nResult: " + result
-		}
-		if turn_ended {
-			player.Stamina += 1
-		}
-		sendMsg(p.Con, "response", turn_info)
-	}
+	p.InFight = true
+	p.InFightWith = npc
+	return "Entered a fight with " + npc.Name
 }

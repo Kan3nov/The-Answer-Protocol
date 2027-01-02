@@ -62,7 +62,7 @@ func is_cmd(s string) bool {
 func handleCmd(p *worldcreater.Player, cmd string, world *World) (response string, err error) {
 	cmd = strings.TrimSpace(cmd)
 	words := strings.Fields(cmd)
-	if len(words) == 0 || !is_cmd(words[0]) {
+	if (len(words) == 0 || !is_cmd(words[0])) && !p.InFight {
 		response = Errors["INVALID_CMD"]
 		return
 	}
@@ -72,37 +72,41 @@ func handleCmd(p *worldcreater.Player, cmd string, world *World) (response strin
 
 func execCommand(p *worldcreater.Player, words []string, world *World) (response string) {
 	words[0] = strings.ToUpper(words[0])
-	switch words[0] {
-	case "CONNECT":
-		response = connect(p, words, world)
-	case "QUIT":
-		response = quit(p, words, world)
-	case "LOOK":
-		response = look(p, words, world)
-	case "MOVE":
-		response = move(p, words, world)
-	case "WHO":
-		response = who(words, world)
-	case "INVENTORY":
-		response = inventory(p, words, world)
-	case "TAKE":
-		response = take(p, words, world)
-	case "DROP":
-		response = drop(p, words, world)
-	case "GROUP":
-		response = groupManage(p, words, world)
-	case "CHAT":
-		response = chatManage(p, words, world)
-	case "STATUS":
-		response = showStatus(p)
-	case "TALK":
-		response = Talk(p, words, world)
-	case "QUESTS":
-		response = questLists(p, world)
-	case "QUEST":
-		response = getQuest(p, words, world)
-	case "FIGHT":
-		response = fight(p, words, world)
+	if !p.InFight {
+		switch words[0] {
+		case "CONNECT":
+			response = connect(p, words, world)
+		case "QUIT":
+			response = quit(p, words, world)
+		case "LOOK":
+			response = look(p, words, world)
+		case "MOVE":
+			response = move(p, words, world)
+		case "WHO":
+			response = who(words, world)
+		case "INVENTORY":
+			response = inventory(p, words, world)
+		case "TAKE":
+			response = take(p, words, world)
+		case "DROP":
+			response = drop(p, words, world)
+		case "GROUP":
+			response = groupManage(p, words, world)
+		case "CHAT":
+			response = chatManage(p, words, world)
+		case "STATUS":
+			response = showStatus(p)
+		case "TALK":
+			response = Talk(p, words, world)
+		case "QUESTS":
+			response = questLists(p, world)
+		case "QUEST":
+			response = getQuest(p, words, world)
+		case "FIGHT":
+			response = fight(p, words, world)
+		}
+	} else {
+		response = handleFightCmd(words, p, world)
 	}
 	return
 }

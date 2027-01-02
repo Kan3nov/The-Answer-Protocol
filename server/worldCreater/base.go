@@ -54,13 +54,16 @@ type Player struct {
 	Group         string
 	GroupInvites  []string
 	Hp            int
+	BaseHp        int
 	BaseAttack    int
 	SpecialAttack int
 	Stamina       int
+	BaseStamina   int
 	Luck          int
 	CurrentQuest  *Quest
 	Inventory     []*Item
-	inFight       bool
+	InFight       bool
+	InFightWith   *NPC
 }
 
 type PlayerSchema struct {
@@ -139,8 +142,9 @@ type Chapters struct {
 }
 
 type NPCStats struct {
-	HP     int `yaml:"hp"`
+	BaseHp int `yaml:"hp"`
 	Damage int `yaml:"damage"`
+	CurHp  int
 }
 
 func LoadConfig(path string) (*Config, error) {

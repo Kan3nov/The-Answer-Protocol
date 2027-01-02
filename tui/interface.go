@@ -324,8 +324,8 @@ func (m model) cmdUpdate(msg tea.Msg) (tea.Model, tea.Cmd) {
 				if len(m.commands) < cmdBufferSize {
 					m.commands = append(m.commands, input)
 				} else {
-					for idx := cmdBufferSize - 1; idx > 0; idx-- {
-						m.commands[idx-1] = m.commands[idx]
+					for idx := 0; idx < cmdBufferSize-1; idx++ {
+						m.commands[idx] = m.commands[idx+1]
 					}
 					m.commands[cmdBufferSize-1] = input
 				}

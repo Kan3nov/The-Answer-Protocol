@@ -60,6 +60,7 @@ type Player struct {
 	Luck          int
 	CurrentQuest  *Quest
 	Inventory     []*Item
+	inFight       bool
 }
 
 type PlayerSchema struct {
@@ -134,7 +135,7 @@ type NPC struct {
 }
 
 type Chapters struct {
-	Script   string `yaml:"script"`
+	Script string `yaml:"script"`
 }
 
 type NPCStats struct {

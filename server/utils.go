@@ -178,12 +178,14 @@ func handleFightCmd(words []string, p *worldcreater.Player, world *World) string
 		result = "It's a draw!!"
 		msg := fmt.Sprintf("Player %s drew with NPC \"%s\"", p.Name, npc.Name)
 		logInfo.Print(msg)
+		msg = "EVT GROUP COMBAT " + msg
 		sendEvent(p, msg, world, "group")
 	} else if npc.Stats.CurHp <= 0 {
 		endGame = true
 		result = "You win! " + npc.Name + " has been defeated"
 		msg := fmt.Sprintf("Player %s won over NPC \"%s\"", p.Name, npc.Name)
 		logInfo.Print(msg)
+		msg = "EVT GROUP COMBAT " + msg
 		sendEvent(p, msg, world, "group")
 		questId := ""
 		if p.CurrentQuest != nil {
@@ -203,6 +205,7 @@ func handleFightCmd(words []string, p *worldcreater.Player, world *World) string
 		endGame = true
 		msg := fmt.Sprintf("Player %s losed to NPC \"%s\"", p.Name, npc.Name)
 		logInfo.Print(msg)
+		msg = "EVT GROUP COMBAT " + msg
 		sendEvent(p, msg, world, "group")
 		result = "You lose"
 		p.BaseHp -= 10

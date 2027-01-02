@@ -147,7 +147,7 @@ func handleFightCmd(words []string, p *worldcreater.Player, world *World) string
 			return Errors["INVALID_ARGS"]
 		}
 		turn_ended = false
-		damageInflected = fmt.Sprintf("=========Player Stats\nHP: %d\nBase Attack Damage: %d\n"+
+		damageInflected = fmt.Sprintf("In Combat\n=========Player Stats\nHP: %d\nBase Attack Damage: %d\n"+
 			"Special Attack Damage: %d\nLuck: %d\nStamina: %d\n=========Enemy Stats\nHp:%d\nDamage: %d",
 			p.Hp, p.BaseAttack, p.SpecialAttack, p.Luck, p.Stamina,
 			npc.Stats.CurHp, npc.Stats.Damage)

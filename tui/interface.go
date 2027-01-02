@@ -205,6 +205,11 @@ func initialModel(con *client.ConMutex) model {
 		item{"STATUS", "Get player's current health and combat status"},
 		item{"QUEST", "Request quest from quest-giver NPC"},
 		item{"QUESTS", "List all player's active and completed quests"},
+		item{"INSPECT", "Inspect an item and display its details"},
+		item{"BASEATTACK", "Inflect a base attack to an enemy (fight only command)"},
+		item{"SPECIAL", "Inflect a special attack to an enemy (fight only command)"},
+		item{"CRITICAL", "Attempt dealing additional damage with a critical hit (fight only command)"},
+		item{"FLEE", "Stop fighting for a penalty (fight only command)"},
 	}
 	l := list.New(items, list.NewDefaultDelegate(), 0, 0)
 	l.Title = "Command Index"

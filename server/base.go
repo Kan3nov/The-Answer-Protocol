@@ -15,6 +15,10 @@ import (
 	worldcreater "github.com/qa3boos/tap/server/worldcreater"
 )
 
+const (
+	MAXCMD = 10
+)
+
 type Msg struct {
 	Type string
 	Body string
@@ -133,13 +137,26 @@ func ReceiveMsg(r MsgReceiver) (response Msg, err error) {
 	return
 }
 
+func spamCheck(addr net.Addr, cmdNum *int) {
+	spamChecker := time.NewTicker(time.Second * 5)
+	for range spamChecker.C {
+		if *cmdNum >= 10 {
+			logWarn.Printf("Connection [ip: %s] has submitted more than 9 commands in the last 5 seconds\n",
+				addr)
+		}
+		*cmdNum = 0
+	}
+}
+
 func handleConnection(con net.Conn, slots <-chan struct{}, world *World) {
 	var p worldcreater.Player
 	var msg Msg
+	var cmdNum int
 	defer func() {
 		con.Close()
 		<-slots
 	}()
+	go spamCheck(con.RemoteAddr(), &cmdNum) // to detect and log spamming clients.
 	p.Con = con
 	msgReceiver := MsgReceiver{bufio.NewReader(con), con}
 	con.SetReadDeadline(time.Now().Add(15 * time.Second))
@@ -152,10 +169,10 @@ func handleConnection(con net.Conn, slots <-chan struct{}, world *World) {
 			if err != nil {
 				if netErr, ok := err.(net.Error); ok && netErr.Timeout() {
 					logErr.Printf("Client %s disconnected due to heartbeat timeout.\n", con.RemoteAddr())
-				} else if netErr == io.EOF {
+				} else if err == io.EOF {
 					logErr.Printf("Client %s disconnected abruptly.\n", con.RemoteAddr())
 				} else {
-					logErr.Printf("Client %s disconnected abruptly.\nError: %s", con.RemoteAddr(), err)
+					logErr.Printf("Client %s disconnected abruptly. Error: %s\n", con.RemoteAddr(), err)
 				}
 				quit(&p, []string{"quit"}, world)
 				return
@@ -169,6 +186,7 @@ func handleConnection(con net.Conn, slots <-chan struct{}, world *World) {
 			break
 		}
 		responseBody, err := handleCmd(&p, msg.Body, world)
+		cmdNum++
 		if err != nil {
 			sendMsg(con, "response", "Error handling command: "+err.Error())
 		}

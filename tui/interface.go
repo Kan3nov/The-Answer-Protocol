@@ -15,7 +15,7 @@ import (
 )
 
 const (
-	cmdBufferSize = 10
+	cmdBufferSize = 5
 )
 
 type model struct {
@@ -273,26 +273,38 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m model) cmdSearchUpdate(msg tea.Msg) (tea.Model, tea.Cmd) {
+	var cmd tea.Cmd
 	switch msg := msg.(type) {
 	case tea.KeyPressMsg:
 		switch msg.String() {
 		case "ctrl+c":
 			return m, tea.Quit
-		case "q":
+		case "esc", "q":
+			if m.list.FilterInput.Focused() {
+				m.list, cmd = m.list.Update(msg)
+				return m, cmd
+			}
 			m.cmdSearch = false
 			m.list.SetFilterText("")
 			return m, nil
 		case "enter":
-			i := m.list.SelectedItem().(item)
-			m.ti.SetValue(i.title)
-			m.cmdSearch = false
-			m.list.SetFilterText("")
-			return m, nil
+			if m.list.FilterInput.Focused() {
+				m.list, cmd = m.list.Update(msg)
+				return m, cmd
+			} else {
+				i, err := m.list.SelectedItem().(item)
+				if !err {
+					return m, nil
+				}
+				m.ti.SetValue(i.title)
+				m.cmdSearch = false
+				m.list.SetFilterText("")
+				return m, nil
+			}
 		}
 	case tea.WindowSizeMsg:
 		m.list.SetSize(msg.Width, msg.Height)
 	}
-	var cmd tea.Cmd
 	m.list, cmd = m.list.Update(msg)
 	return m, cmd
 }
@@ -327,6 +339,7 @@ func (m model) cmdUpdate(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.keys = logKeys
 		case "!":
 			m.cmdSearch = true
+			m.list.FilterInput.Blur()
 		case "?":
 			m.help.ShowAll = !m.help.ShowAll
 		case "up":

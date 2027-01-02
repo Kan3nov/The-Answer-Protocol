@@ -1,4 +1,3 @@
-// Keep the TCP code here so the interface can call it
 package client
 
 import (

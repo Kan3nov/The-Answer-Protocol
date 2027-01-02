@@ -700,7 +700,7 @@ func fight(p *worldcreater.Player, words []string, world *World) string {
 	return "Entered a fight with " + npc.Name
 }
 
-func inspect(p *worldcreater.Player, words []string, world *World) string {
+func inspect(p *worldcreater.Player, words []string) string {
 	if !p.Is_connected {
 		return Errors["USER_NOT_CONNECTED"]
 	} else if len(words) != 2 {

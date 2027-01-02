@@ -105,7 +105,7 @@ func execCommand(p *worldcreater.Player, words []string, world *World) (response
 		case "FIGHT":
 			response = fight(p, words, world)
 		case "INSPECT":
-			response = inspect(p, words, world)
+			response = inspect(p, words)
 		}
 	} else {
 		response = handleFightCmd(words, p, world)

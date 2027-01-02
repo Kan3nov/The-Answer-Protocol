@@ -156,7 +156,7 @@ func handleFightCmd(words []string, p *worldcreater.Player, world *World) string
 		return inventory(p, words, world)
 	case "INSPECT":
 		turn_ended = false
-		return inspect(p, words, world)
+		return inspect(p, words)
 	default:
 		turn_ended = false
 		return Errors["INVALID_CMD"]
@@ -176,11 +176,15 @@ func handleFightCmd(words []string, p *worldcreater.Player, world *World) string
 	if npc.Stats.CurHp <= 0 && p.Hp <= 0 {
 		endGame = true
 		result = "It's a draw!!"
-		logInfo.Printf("Player %s drew with NPC \"%s\"", p.Name, npc.Name)
+		msg := fmt.Sprintf("Player %s drew with NPC \"%s\"", p.Name, npc.Name)
+		logInfo.Print(msg)
+		sendEvent(p, msg, world, "group")
 	} else if npc.Stats.CurHp <= 0 {
 		endGame = true
 		result = "You win! " + npc.Name + " has been defeated"
-		logInfo.Printf("Player %s won over NPC \"%s\"", p.Name, npc.Name)
+		msg := fmt.Sprintf("Player %s won over NPC \"%s\"", p.Name, npc.Name)
+		logInfo.Print(msg)
+		sendEvent(p, msg, world, "group")
 		questId := ""
 		if p.CurrentQuest != nil {
 			questId = p.CurrentQuest.QuestID
@@ -197,7 +201,9 @@ func handleFightCmd(words []string, p *worldcreater.Player, world *World) string
 		}
 	} else if p.Hp <= 0 {
 		endGame = true
-		logInfo.Printf("Player %s losed to NPC \"%s\"", p.Name, npc.Name)
+		msg := fmt.Sprintf("Player %s losed to NPC \"%s\"", p.Name, npc.Name)
+		logInfo.Print(msg)
+		sendEvent(p, msg, world, "group")
 		result = "You lose"
 		p.BaseHp -= 10
 		if p.BaseHp <= 0 {

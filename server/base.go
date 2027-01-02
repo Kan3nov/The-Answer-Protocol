@@ -37,7 +37,7 @@ type World struct {
 }
 
 var commands = []string{"CONNECT", "LOOK", "MOVE", "CHAT", "TAKE", "DROP", "INVENTORY", "TALK",
-	"ATTACK", "STATUS", "QUEST", "QUESTS", "WHO", "GROUP", "QUIT", "FIGHT"}
+	"ATTACK", "STATUS", "QUEST", "QUESTS", "WHO", "GROUP", "QUIT", "FIGHT", "INSPECT"}
 
 var logInfo *log.Logger
 var logWarn *log.Logger
@@ -104,6 +104,8 @@ func execCommand(p *worldcreater.Player, words []string, world *World) (response
 			response = getQuest(p, words, world)
 		case "FIGHT":
 			response = fight(p, words, world)
+		case "INSPECT":
+			response = inspect(p, words, world)
 		}
 	} else {
 		response = handleFightCmd(words, p, world)

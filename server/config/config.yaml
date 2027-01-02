@@ -46,7 +46,7 @@ world:
         east: "abandoned_cave"
       npcs:
         forest_wolf:
-          name: "forest wolf"
+          name: "forest_wolf"
           kind: "enemy"
           description: "A hostile wolf hunting anything that enters its territory."
           dialogue:
@@ -55,7 +55,7 @@ world:
             hp: 35
             damage: 10
         forest_goblin:
-          name: "Forest Goblin"
+          name: "Forest_Goblin"
           kind: "enemy"
           description: "A small but dangerous creature carrying a rusty weapon."
           dialogue:
@@ -92,7 +92,7 @@ world:
         north: "ancient_chamber"
       npcs:
         cave_troll:
-          name: "Cave Troll"
+          name: "Cave_Troll"
           kind: "enemy"
           description: "A massive creature guarding the cave entrance."
           dialogue:
@@ -104,14 +104,14 @@ world:
         - "iron_ore"
         - "rare_crystal"
     ancient_chamber:
-      name: "Ancient Chamber"
+      name: "Ancient_Chamber"
       description: "A forgotten chamber containing an ancient treasure."
       floor: 1
       exits:
         south: "abandoned_cave"
       npcs:
         ancient_guardian:
-          name: "Ancient Guardian"
+          name: "Ancient_Guardian"
           kind: "enemy"
           description: "A powerful guardian protecting the ancient treasure."
           dialogue:

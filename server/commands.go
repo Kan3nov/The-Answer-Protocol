@@ -572,7 +572,7 @@ func inventory(p *worldcreater.Player, words []string, world *World) string {
 	itemIDs := []string{}
 	for _, item := range p.Inventory {
 		if item != nil {
-			itemIDs = append(itemIDs, item.ID)
+			itemIDs = append(itemIDs, item.Name)
 		}
 	}
 	data, _ := json.Marshal(itemIDs)
@@ -698,4 +698,27 @@ func fight(p *worldcreater.Player, words []string, world *World) string {
 	p.InFight = true
 	p.InFightWith = npc
 	return "Entered a fight with " + npc.Name
+}
+
+func inspect(p *worldcreater.Player, words []string, world *World) string {
+	if !p.Is_connected {
+		return Errors["USER_NOT_CONNECTED"]
+	} else if len(words) != 2 {
+		return Errors["INVALID_ARGS"]
+	}
+	var chosenItem *worldcreater.Item
+	for _, item := range p.Inventory {
+		if item.Name == words[1] {
+			chosenItem = item
+			break
+		}
+	}
+	if chosenItem == nil {
+		return Errors["ITEM_NOT_IN_INVENTORY"]
+	}
+	s := ""
+	s += fmt.Sprintf("OK\nItem: %s\nDescription: %s\nUsable: %t\nEffect: %s\nEnhancer: %t\nRank: %d",
+		chosenItem.Name, chosenItem.Description, chosenItem.Usable,
+		chosenItem.Effect, chosenItem.Enhancer, chosenItem.Rank)
+	return s
 }

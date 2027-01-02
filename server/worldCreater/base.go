@@ -45,6 +45,10 @@ type Effect struct {
 	Value float64
 }
 
+func (e Effect) String() string {
+	return fmt.Sprintf("%s with value of %.1f", e.Type, e.Value)
+}
+
 type Player struct {
 	Con           net.Conn
 	Name          string

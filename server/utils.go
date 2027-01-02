@@ -154,6 +154,9 @@ func handleFightCmd(words []string, p *worldcreater.Player, world *World) string
 	case "INVENTORY":
 		turn_ended = false
 		return inventory(p, words, world)
+	case "INSPECT":
+		turn_ended = false
+		return inspect(p, words, world)
 	default:
 		turn_ended = false
 		return Errors["INVALID_CMD"]
